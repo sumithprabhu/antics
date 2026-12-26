@@ -135,12 +135,15 @@ export function useAnticCanvas(draw: Draw, enabled = true): AnticCanvas {
     // a tap can start and end between two frames: hold `down` until draw has seen it
     let unseen = false
     let lifted = false
+    let ratio = 0
 
     const tick = (now: number) => {
       raf = 0
       frame.dt = clamp((now - last) / 1000, 0, 0.05)
       last = now
       frame.t += frame.dt
+      // moving to a sharper screen fires no resize
+      if (ratio !== window.devicePixelRatio) resize()
       const keep = drawRef.current(frame)
       unseen = false
       if (lifted) {
@@ -160,7 +163,8 @@ export function useAnticCanvas(draw: Draw, enabled = true): AnticCanvas {
 
     const resize = () => {
       const r = canvas.getBoundingClientRect()
-      const dpr = Math.min(window.devicePixelRatio || 1, 2)
+      ratio = window.devicePixelRatio
+      const dpr = Math.min(ratio || 1, 2)
       frame.w = r.width
       frame.h = r.height
       canvas.width = Math.round(r.width * dpr)
