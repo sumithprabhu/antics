@@ -128,3 +128,16 @@ npm run gen                    # regenerate src/index.ts
 npm run typecheck -w antics-ui    # types
 npm run dev                    # see it on the site
 ```
+
+### Checking live reduced motion
+
+When changing the canvas loop, try Snow Pile, Aurora Ribbon Header and Firefly
+Cup Gather on the demo site. In Chrome DevTools, open Rendering and emulate
+`prefers-reduced-motion`. Keep the pointer still and the canvas in view.
+
+1. Start with `no-preference`. While the animation is moving, switch to
+   `reduce`. It should draw a still frame and stop.
+2. Without reloading or moving the pointer, switch back to `no-preference`.
+   The sleeping animation should resume on its own.
+3. Open the demo with `reduce` already set. It should start still and resume
+   when you switch to `no-preference`.
