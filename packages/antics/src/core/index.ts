@@ -77,7 +77,31 @@ export function inWindow(from?: string, to?: string, now: Date = new Date()): bo
 /** Resolves `active` + `from`/`to` after mount (so server and client agree). */
 export function useEnabled({ active = true, from, to }: AnticProps): boolean {
   const [on, setOn] = useState(false)
-  useEffect(() => setOn(active && inWindow(from, to)), [active, from, to])
+  useEffect(() => {
+    if (!active || !from || !to) {
+      setOn(active)
+      return
+    }
+
+    let timer = 0
+    const sync = () => {
+      const now = new Date()
+      setOn(inWindow(from, to, now))
+      clearTimeout(timer)
+      // Local midnight can be more or less than 24 hours away.
+      const time = now.getTime()
+      timer = window.setTimeout(sync, now.setHours(24, 0, 0, 0) - time)
+    }
+    const onVisibility = () => {
+      if (!document.hidden) sync()
+    }
+    sync()
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => {
+      clearTimeout(timer)
+      document.removeEventListener('visibilitychange', onVisibility)
+    }
+  }, [active, from, to])
   return on
 }
 
