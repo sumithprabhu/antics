@@ -32,6 +32,7 @@ const ROW = 17 // height of one printed line
 const { abs, min, max, hypot, sin, PI } = Math
 
 interface LoaderProps {
+  /** Clears the canvas itself, so it can leave a picture that is still right. */
   draw: (frame: Frame, out: number) => boolean
   /** A press at canvas x, y. Return true if it landed on the toy. */
   press: (x: number, y: number) => boolean
@@ -61,8 +62,8 @@ function Loader({ draw, press, poke, done, tail, play, w, h, bleed, label, value
   const out = useRef(0)
   const { ref, wake } = useAnticCanvas((f) => {
     out.current = done ? out.current + f.dt : 0
-    f.ctx.clearRect(0, 0, f.w, f.h)
     if (done && (f.reduced || out.current > tail)) {
+      f.ctx.clearRect(0, 0, f.w, f.h)
       setGone(true)
       return false
     }
@@ -178,10 +179,11 @@ export function ExportPrinterRoll({
     gy: 0,
     at: 1, // how far down it is held, 0 to 1
     bits: [] as number[][],
+    still: '', // what the last reduced-motion picture showed
   }).current
   const cx = SIDE + width / 2
 
-  const draw = ({ ctx, h, dt, t, pointer, reduced }: Frame, out: number) => {
+  const draw = ({ ctx, w, h, dt, t, pointer, reduced }: Frame, out: number) => {
     const { x, vx } = s
     const goal = 14 + (length - 14) * v
     if (v < 0.02 && s.len > goal + 40) s.len = 14
@@ -247,6 +249,16 @@ export function ExportPrinterRoll({
         vx.fill(0)
       }
     }
+
+    if (reduced) {
+      // every render wakes the loop: keep the picture if it would come out the same.
+      // Resizing wipes the canvas and puts miterLimit back to 10, so 9 means it is still there.
+      const still = [s.len, s.pull, x, width, paperColor, stripeColor, inkColor].join()
+      if (still === s.still && ctx.miterLimit === 9) return false
+      s.still = still
+      ctx.miterLimit = 9
+    }
+    ctx.clearRect(0, 0, w, h)
 
     /* the sheet: u goes from the slot (0) to its loose end (1) */
     const long = s.len + s.pull
