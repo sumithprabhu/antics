@@ -1,0 +1,99 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { build } from 'esbuild'
+import { fileURLToPath } from 'node:url'
+
+// The shared entry exports TS and TSX. Bundle it with the already installed
+// esbuild and React, so this test runs before the package build and needs no DOM.
+const { outputFiles } = await build({
+  entryPoints: [fileURLToPath(new URL('../src/core/index.ts', import.meta.url))],
+  bundle: true,
+  platform: 'node',
+  format: 'esm',
+  target: 'node24',
+  jsx: 'automatic',
+  write: false,
+})
+const { inWindow, HeightMap, clamp, lerp } = await import(
+  'data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64')
+)
+
+const date = (month, day) => new Date(2026, month - 1, day, 12)
+
+test('inWindow includes both ends of a normal yearly window', () => {
+  for (const [month, day, expected] of [
+    [3, 9, false], [3, 10, true], [3, 15, true], [3, 20, true], [3, 21, false],
+  ]) {
+    assert.equal(inWindow('03-10', '03-20', date(month, day)), expected)
+  }
+})
+
+test('inWindow includes both ends across new year', () => {
+  for (const [month, day, expected] of [
+    [12, 19, false], [12, 20, true], [12, 31, true], [1, 1, true],
+    [1, 5, true], [1, 6, false], [6, 15, false],
+  ]) {
+    assert.equal(inWindow('12-20', '01-05', date(month, day)), expected)
+  }
+})
+
+test('inWindow handles a single day and an absent window', () => {
+  assert.equal(inWindow('05-17', '05-17', date(5, 16)), false)
+  assert.equal(inWindow('05-17', '05-17', date(5, 17)), true)
+  assert.equal(inWindow('05-17', '05-17', date(5, 18)), false)
+  assert.equal(inWindow(undefined, undefined, date(5, 18)), true)
+  assert.equal(inWindow('05-17', undefined, date(5, 18)), true)
+  assert.equal(inWindow(undefined, '05-17', date(5, 18)), true)
+})
+
+test('inWindow accepts one-digit days and rejects invalid date separators', () => {
+  assert.equal(inWindow('12-5', '12-31', date(12, 4)), false)
+  assert.equal(inWindow('12-5', '12-31', date(12, 5)), true)
+  assert.equal(inWindow('12/15', '12-31', date(12, 15)), false)
+  assert.equal(inWindow('12-05', '12/31', date(12, 15)), false)
+})
+
+test('HeightMap add spreads a pile but caps every cell', () => {
+  const map = new HeightMap(40, 4)
+  assert.equal(map.at(20), 0)
+  map.add(20, 3, 5)
+  assert.equal(map.at(20), 3)
+  assert.ok(map.at(16) > 0)
+  assert.ok(map.at(16) < 3)
+  assert.equal(map.at(0), 0)
+  for (let i = 0; i < 8; i++) map.add(20, 3, 5)
+  assert.equal(map.at(20), 5)
+  assert.ok([...map.h].every((height) => height >= 0 && height <= 5))
+})
+
+test('HeightMap take returns the actual amount removed without touching distant cells', () => {
+  const map = new HeightMap(40, 4)
+  map.add(20, 6, 10)
+  map.add(0, 6, 10)
+  const sum = () => [...map.h].reduce((total, height) => total + height, 0)
+  const before = sum()
+  const distant = map.at(0)
+  const removed = map.take(20, 8, 0.5)
+  assert.ok(removed > 0)
+  // Float32 storage rounds the remaining heights independently.
+  assert.ok(Math.abs(before - sum() - removed) < 1e-5)
+  assert.equal(map.at(0), distant)
+  assert.ok([...map.h].every((height) => height >= 0))
+  const empty = new HeightMap(40)
+  assert.equal(empty.take(20, 8), 0)
+})
+
+test('clamp keeps values inside inclusive bounds', () => {
+  assert.equal(clamp(-5, -2, 4), -2)
+  assert.equal(clamp(-2, -2, 4), -2)
+  assert.equal(clamp(1, -2, 4), 1)
+  assert.equal(clamp(4, -2, 4), 4)
+  assert.equal(clamp(8, -2, 4), 4)
+})
+
+test('lerp interpolates both ascending and descending ranges', () => {
+  assert.equal(lerp(2, 10, 0), 2)
+  assert.equal(lerp(2, 10, 0.25), 4)
+  assert.equal(lerp(2, 10, 1), 10)
+  assert.equal(lerp(10, 2, 0.25), 8)
+})
