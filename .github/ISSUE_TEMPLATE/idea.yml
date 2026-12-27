@@ -1,0 +1,27 @@
+name: Idea for a component
+description: A moment that deserves something playful
+labels: [enhancement]
+body:
+  - type: textarea
+    id: moment
+    attributes:
+      label: What is the moment?
+      description: When would someone meet it? A festival, a long wait, an empty page, a win, a bored minute.
+      placeholder: The wifi drops while you are filling in a form.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What happens on screen?
+      description: What does it attach to, and what can people do with it? Sketches and links are welcome.
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you send it
+      options:
+        - label: I searched [the site](https://antics-ui.vercel.app/discover) and there is nothing like it yet
+          required: true
+        - label: I would like to build it myself

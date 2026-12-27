@@ -113,30 +113,34 @@ export function ColourWordFlood({
     }
   }, [enabled])
 
+  const latest = useRef({ colors, resetWord, ink, dip })
+  latest.current = { colors, resetWord, ink, dip }
+
   // The secret: type a colour name anywhere outside a text field.
   useEffect(() => {
     if (!enabled) return
     let typed = ''
     const onKey = (e: KeyboardEvent) => {
+      const { colors: list, resetWord: reset, ink: current, dip: apply } = latest.current
       if (e.key === 'Escape') {
-        if (ink) dip(null)
+        if (current) apply(null)
         return
       }
       if (isTyping(e.target) || e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1) return
       typed = (typed + e.key.toLowerCase()).slice(-24)
       let hit = ''
-      for (const c of colors) if (c.length > hit.length && typed.endsWith(c.toLowerCase())) hit = c
-      if (ink && typed.endsWith(resetWord.toLowerCase())) {
+      for (const c of list) if (c.length > hit.length && typed.endsWith(c.toLowerCase())) hit = c
+      if (current && typed.endsWith(reset.toLowerCase())) {
         typed = ''
-        dip(null)
+        apply(null)
       } else if (hit) {
         typed = ''
-        dip(hit.toLowerCase())
+        apply(hit.toLowerCase())
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [enabled, ink, colors, resetWord])
+  }, [enabled])
 
   // Send the wave out, and swap the colour underneath it part-way through.
   useEffect(() => {

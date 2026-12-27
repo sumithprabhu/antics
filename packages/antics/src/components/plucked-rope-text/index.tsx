@@ -162,9 +162,11 @@ export function PluckedRopeText({
       if (from > to) return
       // crossing the line plucks it by how far the pointer travelled; sliding along it presses each new letter lightly
       if (dy) pluck(at(x0 + (dx * (from + to)) / 2), dy * em * 0.3)
+      // In RTL layouts the letter indices can decrease as the pointer moves right.
+      const start = at(x0 + dx * from)
       const end = at(x0 + dx * to)
-      const d = dx > 0 ? 1 : -1
-      for (let i = at(x0 + dx * from); i !== end; i += d) pluck(i + d, em)
+      const d = end > start ? 1 : -1
+      for (let i = start; i !== end; i += d) pluck(i + d, em)
     }
     // a new touch starts a new path
     const onPress = (e: PointerEvent) => {

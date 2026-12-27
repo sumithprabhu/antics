@@ -77,7 +77,31 @@ export function inWindow(from?: string, to?: string, now: Date = new Date()): bo
 /** Resolves `active` + `from`/`to` after mount (so server and client agree). */
 export function useEnabled({ active = true, from, to }: AnticProps): boolean {
   const [on, setOn] = useState(false)
-  useEffect(() => setOn(active && inWindow(from, to)), [active, from, to])
+  useEffect(() => {
+    if (!active || !from || !to) {
+      setOn(active)
+      return
+    }
+
+    let timer = 0
+    const sync = () => {
+      const now = new Date()
+      setOn(inWindow(from, to, now))
+      clearTimeout(timer)
+      // Local midnight can be more or less than 24 hours away.
+      const time = now.getTime()
+      timer = window.setTimeout(sync, now.setHours(24, 0, 0, 0) - time)
+    }
+    const onVisibility = () => {
+      if (!document.hidden) sync()
+    }
+    sync()
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => {
+      clearTimeout(timer)
+      document.removeEventListener('visibilitychange', onVisibility)
+    }
+  }, [active, from, to])
   return on
 }
 
@@ -147,14 +171,22 @@ export function useAnticCanvas(draw: Draw, enabled = true): AnticCanvas {
     let unseen = false
     let lifted = false
     let ratio = 0
+    let seen = 0
+    // frames left to look out for a scale animation around the canvas
+    let watch = 0
+    // frames the first draw may still wait for that animation, so nothing is placed by a half-grown size
+    let hold = 0
 
     const tick = (now: number) => {
       raf = 0
       frame.dt = clamp((now - last) / 1000, 0, 0.05)
       last = now
-      frame.t += frame.dt
       // moving to a sharper screen fires no resize
       if (ratio !== window.devicePixelRatio) resize()
+      if (watch > 0) settle()
+      if (!frame.w) hold = 60 // scaled down to nothing: there is no room to draw yet
+      if (hold && --hold) return watch > 0 ? wake() : undefined
+      frame.t += frame.dt
       const keep = drawRef.current(frame)
       unseen = false
       if (lifted) {
@@ -163,7 +195,7 @@ export function useAnticCanvas(draw: Draw, enabled = true): AnticCanvas {
       }
       pointer.vx *= 0.86
       pointer.vy *= 0.86
-      if (keep !== false) wake()
+      if (keep !== false || watch > 0) wake()
     }
     const wake = () => {
       if (raf || !onScreen || document.hidden) return
@@ -171,6 +203,32 @@ export function useAnticCanvas(draw: Draw, enabled = true): AnticCanvas {
       raf = requestAnimationFrame(tick)
     }
     wakeRef.current = wake
+
+    /** Is the canvas shown at its natural size, with no scale on it or around it? */
+    const fits = (r: DOMRect) => Math.abs(r.width - canvas.offsetWidth) < 1 && Math.abs(r.height - canvas.offsetHeight) < 1
+
+    // A dialog that scales in changes our size on screen without firing a resize. Once it has come
+    // to rest at its natural size, measure again. Other scales (a hover, a tilt) are left alone.
+    const settle = () => {
+      const r = canvas.getBoundingClientRect()
+      watch--
+      if (r.width !== seen) {
+        seen = r.width
+        watch = 30
+        return
+      }
+      if (watch < 27 && r.width) {
+        hold = 0 // it stands still
+        if (!frame.w) return resize()
+      }
+      if (fits(r) && (Math.abs(r.width - frame.w) > 0.5 || Math.abs(r.height - frame.h) > 0.5)) resize()
+    }
+    // the end of an animation around us, or coming back into view: look again
+    const look = (e?: Event) => {
+      if (e && !(e.target as Node).contains?.(canvas)) return
+      watch = Math.max(watch, 2)
+      wake()
+    }
 
     const onMotionChange = (event: MediaQueryListEvent) => {
       frame.reduced = event.matches
@@ -181,8 +239,10 @@ export function useAnticCanvas(draw: Draw, enabled = true): AnticCanvas {
       const r = canvas.getBoundingClientRect()
       ratio = window.devicePixelRatio
       const dpr = Math.min(ratio || 1, 2)
-      frame.w = r.width
+      frame.w = seen = r.width
       frame.h = r.height
+      if (fits(r)) hold = 0
+      else watch = 30
       canvas.width = Math.round(r.width * dpr)
       canvas.height = Math.round(r.height * dpr)
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
@@ -221,20 +281,24 @@ export function useAnticCanvas(draw: Draw, enabled = true): AnticCanvas {
     ro.observe(canvas)
     const io = new IntersectionObserver((entries) => {
       onScreen = entries[entries.length - 1].isIntersecting // the latest state wins
-      wake()
+      look()
     })
     io.observe(canvas)
     const events = ['pointermove', 'pointerdown', 'pointerup', 'pointercancel', 'pointerout'] as const
     for (const type of events) window.addEventListener(type, onPointer, { passive: true })
+    const ends = ['transitionend', 'animationend'] as const
+    for (const type of ends) window.addEventListener(type, look)
     motion?.addEventListener('change', onMotionChange)
     document.addEventListener('visibilitychange', wake)
     resize()
+    if (watch) hold = 60
 
     return () => {
       cancelAnimationFrame(raf)
       ro.disconnect()
       io.disconnect()
       for (const type of events) window.removeEventListener(type, onPointer)
+      for (const type of ends) window.removeEventListener(type, look)
       motion?.removeEventListener('change', onMotionChange)
       document.removeEventListener('visibilitychange', wake)
       wakeRef.current = () => {}

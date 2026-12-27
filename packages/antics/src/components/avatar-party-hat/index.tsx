@@ -84,6 +84,7 @@ export function AvatarPartyHat({
   const draw = ({ ctx, canvas, w, h, dt, pointer, reduced }: Frame) => {
     ctx.clearRect(0, 0, w, h)
     const aw = w - X * 2
+    if (aw <= 0) return false // no room yet, as at the start of a dialog that scales in
     const H = aw * scale
     const half = H * 0.38
     const lean = (tilt * PI) / 180

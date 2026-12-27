@@ -1,0 +1,52 @@
+name: Something is broken
+description: A component looks wrong, feels wrong, or throws an error
+labels: [bug]
+body:
+  - type: input
+    id: component
+    attributes:
+      label: Which component?
+      description: Its name, or a link to its page on the site. Write "website" if it is the site itself.
+      placeholder: Snow Pile
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happens?
+      description: And what did you expect instead? A screenshot or a short clip helps a lot. You can drag one in here.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we make it happen?
+      placeholder: |
+        1. Open the Snow Pile page
+        2. Drag a snowball off the edge
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device
+      placeholder: Safari 26 on an iPhone 15
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where did you see it?
+      options:
+        - On the antics website
+        - In my own app
+        - Both
+    validations:
+      required: true
+  - type: textarea
+    id: code
+    attributes:
+      label: Your code
+      description: If it was in your own app, paste the smallest piece that shows it, plus your React version and any console errors.
+      render: tsx

@@ -1,0 +1,24 @@
+name: Improvement
+description: Make an existing component, the site or the docs better
+labels: [enhancement]
+body:
+  - type: input
+    id: what
+    attributes:
+      label: What should be better?
+      description: A component, a page on the site, or a part of the docs.
+      placeholder: Confetti Lands on UI
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: What would you change, and why?
+    validations:
+      required: true
+  - type: checkboxes
+    id: mine
+    attributes:
+      label: Want to do it?
+      options:
+        - label: I would like to work on this

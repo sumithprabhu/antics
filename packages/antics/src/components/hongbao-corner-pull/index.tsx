@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { AnticHost, TAU, clamp, rand, useAnticCanvas, useEnabled, type AnticProps, type Frame, inert } from '../../core'
 
 export interface HongbaoCornerPullProps extends AnticProps {
@@ -48,6 +48,7 @@ export function HongbaoCornerPull({
   ...schedule
 }: HongbaoCornerPullProps) {
   const enabled = useEnabled(schedule)
+  const gradientId = `hb-${useId().replace(/:/g, '')}`
   const [stage, setStage] = useState<'tucked' | 'out' | 'open'>('tucked')
   const box = useRef<HTMLDivElement>(null)
   const flap = useRef<HTMLDivElement>(null)
@@ -283,9 +284,9 @@ export function HongbaoCornerPull({
                 {[0, 1, 2].map((r) => [-1, 0, 1, 2, 3].map((c) => [15, 10, 5].map((q) => <path key={`${r}${c}${q}`} d={`M${c * 30 + (r % 2) * 15 - q} ${82 + r * 15}a${q} ${q} 0 0 1 ${q * 2} 0`} />)))}
               </g>
               <path d="M5 0V114H101V0" fill="none" stroke={goldColor} strokeWidth="1.6" />
-              <path d="M0 0H106V120H0z" fill="url(#hb)" />
+              <path d="M0 0H106V120H0z" fill={`url(#${gradientId})`} />
               <defs>
-                <linearGradient id="hb">
+                <linearGradient id={gradientId}>
                   <stop offset="0" stopColor="#fff" stopOpacity=".18" />
                   <stop offset=".3" stopColor="#fff" stopOpacity="0" />
                   <stop offset="1" stopColor="#300" stopOpacity=".35" />
