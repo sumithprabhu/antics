@@ -4,7 +4,7 @@ import { clamp, prefersReducedMotion, useEnabled, type AnticProps } from '../../
 export interface DaisyPetalDeciderProps extends AnticProps {
   /** A round element (avatar, spinner, icon button) that becomes the middle of the daisy. */
   children: ReactNode
-  /** The two answers the petals alternate between. Default `['Yes', 'No']`. */
+  /** The two answers the petals alternate between. Falls back to the default if either is missing. Default `['Yes', 'No']`. */
   labels?: [string, string]
   /** Number of petals, 2 to 16. Leave it out and every new flower has a different number, so the answer is a surprise. */
   petals?: number
@@ -27,6 +27,7 @@ export interface DaisyPetalDeciderProps extends AnticProps {
 }
 
 const MAX_PETALS = 16
+const DEFAULT_LABELS: [string, string] = ['Yes', 'No']
 
 const CSS = `
 .antic-daisy-p{position:absolute;left:calc(var(--antic-l)*-.27);top:calc(100% - 1px);width:calc(var(--antic-l)*.54);height:var(--antic-l);padding:0;border:0;border-radius:50%;background:linear-gradient(rgba(96,110,160,.4),transparent 62%) var(--antic-c);box-shadow:0 0 0 1px rgba(96,110,160,.32);cursor:pointer;transform-origin:50% 0;transition:scale .15s;animation:antic-daisy-g .5s cubic-bezier(.3,1.5,.5,1) backwards}
@@ -43,7 +44,7 @@ const CSS = `
  */
 export function DaisyPetalDecider({
   children,
-  labels = ['Yes', 'No'],
+  labels = DEFAULT_LABELS,
   petals,
   size = 30,
   color = '#fff',
@@ -56,6 +57,8 @@ export function DaisyPetalDecider({
   style,
   ...schedule
 }: DaisyPetalDeciderProps) {
+  // Data from plain JavaScript or a loading list can lack either answer.
+  const answers = Array.isArray(labels) && typeof labels[0] === 'string' && typeof labels[1] === 'string' ? labels : DEFAULT_LABELS
   const enabled = useEnabled(schedule)
   const [flower, setFlower] = useState({ n: 0, round: 0 })
   /** Indices of plucked petals, in the order they went. */
@@ -91,7 +94,7 @@ export function DaisyPetalDecider({
     while (gone.includes(i) && gone.length < n) i = (i + 1) % n
     if (gone.includes(i)) return
     const left = n - gone.length - 1
-    const label = labels[gone.length % 2]
+    const label = answers[gone.length % 2]
     setGone([...gone, i])
     onPluck?.(label, left)
     if (!left) onDecide?.(label)
@@ -115,7 +118,7 @@ export function DaisyPetalDecider({
     )
   }
 
-  const said = gone.length ? labels[(gone.length - 1) % 2] : ''
+  const said = gone.length ? answers[(gone.length - 1) % 2] : ''
   const next = n > gone.length ? [...Array(n).keys()].find((i) => !gone.includes(i)) : -1
 
   return (
@@ -188,7 +191,7 @@ export function DaisyPetalDecider({
             boxShadow: '0 1px 3px rgba(0,0,0,.3)',
           }}
         >
-          {said ? (done ? `${said}!` : `${said}…`) : `${labels[0]} or ${labels[1].toLowerCase()}?`}
+          {said ? (done ? `${said}!` : `${said}…`) : `${answers[0]} or ${answers[1].toLowerCase()}?`}
         </span>
       )}
     </span>

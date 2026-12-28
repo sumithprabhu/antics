@@ -10,7 +10,7 @@ export interface GravitySpill404Props extends AnticProps {
   onChange?: (spilled: boolean) => void
   /** Text of the button that puts everything back. Default `"Put it back"`. */
   resetLabel?: string
-  /** Selector for what never falls. Default `'a,button,input,select,textarea,label,[data-pin]'`. */
+  /** Selector for what never falls. An empty selector pins nothing. Default `'a,button,input,select,textarea,label,[data-pin]'`. */
   pin?: string
   /** Pull in px/s². Default 2200. */
   gravity?: number
@@ -70,6 +70,7 @@ export function GravitySpill404({
   style,
   ...schedule
 }: GravitySpill404Props) {
+  const pinSelector = pin.trim()
   const enabled = useEnabled(schedule)
   const [own, setOwn] = useState(false)
   const on = enabled && (spilled ?? own)
@@ -107,7 +108,7 @@ export function GravitySpill404({
     const walk = (node: Element) => {
       for (const child of node.childNodes) {
         if (child instanceof Element) {
-          if (child.matches(pin)) add(child as HTMLElement, child.getBoundingClientRect(), true)
+          if (pinSelector && child.matches(pinSelector)) add(child as HTMLElement, child.getBoundingClientRect(), true)
           else if (child.matches('img,svg,canvas,video,[data-piece]')) add(child.cloneNode(true) as HTMLElement, child.getBoundingClientRect())
           else walk(child)
           continue
@@ -294,7 +295,7 @@ export function GravitySpill404({
         s.gx = (x - b.x) * b.c + (y - b.y) * b.s
         s.gy = (y - b.y) * b.c - (x - b.x) * b.s
         b.el.setPointerCapture(e.pointerId)
-      } else if (!(e.target as Element).closest(pin)) {
+      } else if (!pinSelector || !(e.target as Element).closest(pinSelector)) {
         s.cx = x
         s.cy = y
         // a thump on the floor makes the heap jump
@@ -320,14 +321,14 @@ export function GravitySpill404({
       window.removeEventListener('pointerup', up)
       window.removeEventListener('pointercancel', up)
     }
-  }, [enabled])
+  }, [enabled, pinSelector])
 
   return (
     <AnticHost canvasRef={ref} className={className} style={{ userSelect: on ? 'none' : undefined, ...style }}>
       <div
         ref={page}
         onClick={(e) => {
-          if (on || !enabled || (e.target as Element).closest(pin)) return
+          if (on || !enabled || (pinSelector && (e.target as Element).closest(pinSelector))) return
           toggle(true)
         }}
         style={{ ...(on && { position: 'relative', zIndex: 1 }), height: '100%', boxSizing: 'border-box', cursor: enabled && !on ? 'pointer' : undefined }}
