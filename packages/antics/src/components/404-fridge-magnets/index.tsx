@@ -224,10 +224,10 @@ export function FridgeMagnets404({
       onFocus={focus}
     >
       <style>{CSS}</style>
-      <span className="antic-fm-s">{message}</span>
-      <div className="antic-fm-r">
+      <div className="antic-fm-r" dir="auto">
+        <span className="antic-fm-s">{message}</span>
         {words.map((word, w) => (
-          <span key={w} className="antic-fm-w">
+          <span key={w} className="antic-fm-w" dir="auto">
             {word.map(letter)}
           </span>
         ))}
