@@ -3,7 +3,7 @@ import { Link, NavLink, useLocation, useParams, useSearchParams } from 'react-ro
 import { Customise } from './Customise'
 import { withProps } from './controls'
 import { MOMENTS, PLACES } from './moments'
-import { ANTICS, BEST, GROUPS, bySlug, daysUntil, related, search, type Antic } from './registry'
+import { ANTICS, BEST, GROUPS, bySlug, daysUntil, loadDetail, related, search, type Antic } from './registry'
 import { INSTALL, ON_NPM } from './release'
 import { pick, useTaste, type TasteState } from './taste'
 import { useTweaks } from './tweak'
@@ -290,10 +290,32 @@ function Sidebar({ antic }: { antic: Antic }) {
   )
 }
 
+function DetailLoader({ antic, state }: { antic: Antic; state: TasteState }) {
+  const [detail, setDetail] = useState<Antic>()
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    let current = true
+    setFailed(false)
+    loadDetail(antic).then(
+      (value) => { if (current) setDetail(value) },
+      () => { if (current) setFailed(true) },
+    )
+    return () => { current = false }
+  }, [antic])
+  if (detail) return <Detail antic={detail} state={state} />
+  if (failed) return (
+    <div className="preview-msg" role="alert">
+      <p>This component page did not load. Check your connection.</p>
+      <button type="button" className="copy" onClick={() => window.location.reload()}>Reload page</button>
+    </div>
+  )
+  return <LogoLoader />
+}
+
 function Detail({ antic, state }: { antic: Antic; state: TasteState }) {
   const tweaks = useTweaks()
   const siblings = GROUPS.find((g) => g.id === antic.moment)!.items
-  const i = siblings.indexOf(antic)
+  const i = siblings.findIndex((sibling) => sibling.slug === antic.slug)
   const prev = siblings[i - 1]
   const next = siblings[i + 1]
   const more = related(antic)
@@ -416,7 +438,7 @@ export function Discover({ tab = 'best' }: { tab?: Tab }) {
         <div className="shell">
           <Sidebar antic={antic} key={antic.moment} />
           <main className="content">
-            <Detail antic={antic} state={state} key={antic.slug} />
+            <DetailLoader antic={antic} state={state} key={antic.slug} />
           </main>
         </div>
       ) : (
