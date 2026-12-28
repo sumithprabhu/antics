@@ -1,5 +1,6 @@
 import { useEffect, useRef, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { clamp, useEnabled, useReducedMotion, type AnticProps } from '../../core'
+import { isPrimaryPress } from '../../core/press'
 
 export interface CaughtUpSunriseLineProps extends AnticProps {
   /** The label under the line, e.g. "You're all caught up". */
@@ -87,6 +88,7 @@ export function CaughtUpSunriseLine({
   }, [])
 
   const down = (e: PointerEvent<HTMLDivElement>) => {
+    if (!isPrimaryPress(e)) return
     const r = e.currentTarget.getBoundingClientRect()
     grab.current = e.clientX - (r.left + r.width / 2)
     e.currentTarget.setPointerCapture(e.pointerId)

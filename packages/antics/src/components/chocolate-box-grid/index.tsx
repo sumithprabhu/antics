@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { AnticHost, TAU, clamp, rand, useAnticCanvas, useEnabled, useReducedMotion, type AnticProps, type Frame } from '../../core'
+import { isPrimaryPress } from '../../core/press'
 
 export interface Chocolate {
   /** Shown on the card in the box once it has been bitten. */
@@ -167,6 +168,7 @@ export function ChocolateBoxGrid({
     if (lidEl.current) lidEl.current.style.transform = `translate(${dx}px,${dy}px) rotate(${dx * 0.05}deg) scale(1.03)`
   }
   const lift = (e: PointerEvent) => {
+    if (!isPrimaryPress(e)) return
     s.grab = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false }
     e.currentTarget.setPointerCapture(e.pointerId)
     setLid('held')

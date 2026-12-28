@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { build } from 'esbuild'
 import { fileURLToPath } from 'node:url'
+import { isPrimaryPress } from '../src/core/press.ts'
 
 // The shared entry exports TS and TSX. Bundle it with the already installed
 // esbuild and React, so this test runs before the package build and needs no DOM.
@@ -19,6 +20,26 @@ const { inWindow, HeightMap, clamp, lerp } = await import(
 )
 
 const date = (month, day) => new Date(2026, month - 1, day, 12)
+
+test('only the main mouse button, a touch or a pen tip starts a press', () => {
+  for (const pointerType of ['mouse', 'touch', 'pen']) {
+    assert.equal(isPrimaryPress({ pointerType, button: 0, ctrlKey: false }), true)
+  }
+  for (const button of [1, 2, 3, 4]) {
+    assert.equal(isPrimaryPress({ pointerType: 'mouse', button, ctrlKey: false }), false)
+  }
+  assert.equal(isPrimaryPress({ pointerType: 'pen', button: 2, ctrlKey: false }), false)
+})
+
+test('Control-click opens the context menu on macOS', (t) => {
+  const click = { pointerType: 'mouse', button: 0, ctrlKey: true }
+  let platform = 'MacIntel'
+  t.mock.getter(navigator, 'platform', () => platform)
+  assert.equal(isPrimaryPress(click), false)
+  assert.equal(isPrimaryPress({ ...click, pointerType: 'touch' }), true)
+  platform = 'Win32'
+  assert.equal(isPrimaryPress(click), true)
+})
 
 test('inWindow includes both ends of a normal yearly window', () => {
   for (const [month, day, expected] of [

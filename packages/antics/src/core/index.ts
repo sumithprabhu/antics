@@ -11,6 +11,7 @@
  * No dependencies. Keep it that way.
  */
 import { useEffect, useRef, useState, type RefObject } from 'react'
+import { isPrimaryPress } from './press'
 
 export const TAU = Math.PI * 2
 export const clamp = (v: number, lo: number, hi: number) => (v < lo ? lo : v > hi ? hi : v)
@@ -290,6 +291,7 @@ export function useAnticCanvas(draw: Draw, enabled = true): AnticCanvas {
       wake()
     }
     const onPointer = (e: PointerEvent) => {
+      if (e.type === 'pointerdown' && !isPrimaryPress(e)) return
       if (e.type === 'pointerout') {
         // the mouse left the window, or a finger was lifted
         if (!e.relatedTarget) pointer.inside = false
