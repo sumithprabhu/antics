@@ -51,6 +51,8 @@ const TOP = 170
 const SIDE = 60
 const BELOW = 60
 const DOTLESS: Record<string, string> = { i: 'ı', j: 'ȷ' }
+/** Persian letters join, so a run of them, with their marks and joiners, is one glyph. */
+const GLYPHS = /(?:(?=\p{L})\p{Script_Extensions=Arabic}[\p{M}\u200c\u200d]*)+|./gsu
 const hypot = Math.hypot
 
 /**
@@ -135,7 +137,7 @@ export function TittleBallHeading({
     const range = document.createRange()
     let i = 0
     const bases: number[] = []
-    for (const ch of text) {
+    for (const ch of text.match(GLYPHS) ?? []) {
       range.setStart(node, i)
       range.setEnd(node, (i += ch.length))
       const b = range.getBoundingClientRect()
