@@ -313,7 +313,7 @@ export function RangoliSymmetryDoodle({
       <div style={{ height, position: 'relative' }}>
         <div
           onPointerDown={(e) => {
-            if (e.button || !enabled) return
+            if (!e.isPrimary || e.button || !enabled) return
             const c = ref.current!.getBoundingClientRect()
             s.down = true
             s.fresh = false

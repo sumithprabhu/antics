@@ -291,7 +291,8 @@ export function useAnticCanvas(draw: Draw, enabled = true): AnticCanvas {
       wake()
     }
     const onPointer = (e: PointerEvent) => {
-      if (e.type === 'pointerdown' && !isPrimaryPress(e)) return
+      // only the first finger counts, or drawings would jump between two
+      if (!e.isPrimary || (e.type === 'pointerdown' && !isPrimaryPress(e))) return
       if (e.type === 'pointerout') {
         // the mouse left the window, or a finger was lifted
         if (!e.relatedTarget) pointer.inside = false

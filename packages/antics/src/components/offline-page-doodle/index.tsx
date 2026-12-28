@@ -208,7 +208,7 @@ export function OfflinePageDoodle({
     }
     const down = (e: PointerEvent) => {
       // the page underneath keeps its buttons, links and fields
-      if (e.button || (e.target as Element).closest('a,button,input,select,textarea,label,[tabindex]')) return
+      if (!e.isPrimary || e.button || (e.target as Element).closest('a,button,input,select,textarea,label,[tabindex]')) return
       const [x, y] = spot(e)
       if (y > host.clientHeight - LEDGE) return
       host.setPointerCapture(e.pointerId)
@@ -219,14 +219,15 @@ export function OfflinePageDoodle({
       wake()
     }
     const move = (e: PointerEvent) => {
-      if (!s.down) return
+      if (!s.down || !e.isPrimary) return
       for (const p of e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) {
         const [x, y] = spot(p)
         s.path.push((s.px = x), (s.py = clamp(y, 0, host.clientHeight - LEDGE)))
       }
       wake()
     }
-    const up = () => {
+    const up = (e: PointerEvent) => {
+      if (!e.isPrimary) return
       s.down = false
       s.path.length = 0
       wake()
