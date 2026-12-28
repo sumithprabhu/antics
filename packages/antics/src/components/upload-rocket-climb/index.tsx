@@ -407,6 +407,7 @@ export function UploadRocketClimb({
       ctx.fill()
       ctx.font = '700 13px system-ui,sans-serif'
       ctx.textBaseline = 'middle'
+      ctx.textAlign = 'left'
       ctx.fillText(`${Math.round(v * 100)}%`, 23, goal + 0.5)
     }
     for (const o of s.clouds) {

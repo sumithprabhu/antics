@@ -284,6 +284,7 @@ export function SparklerHeadingTrace({
     if (s.flare) {
       ctx.globalAlpha = s.flare ** 2
       ctx.fillStyle = '#fff3d0'
+      ctx.textAlign = 'left'
       for (const l of s.letters) {
         ctx.font = l.font
         ctx.fillText(l.char, l.x, l.y)

@@ -329,6 +329,7 @@ export function TittleBallHeading({
 
     ctx.clearRect(0, 0, w, h)
     ctx.font = s.font
+    ctx.textAlign = 'left'
     ctx.fillStyle = ink
     for (const g of glyphs) {
       g.vy += (-g.dy * 420 - g.vy * 15) * dt

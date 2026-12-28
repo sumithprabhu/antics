@@ -363,6 +363,7 @@ export function OrderBoxTapeSeal({
       ctx.fillStyle = '#23262e'
       ctx.font = `700 ${W * 0.072}px system-ui,sans-serif`
       ctx.textBaseline = 'middle'
+      ctx.textAlign = 'left'
       ctx.fillText(label, -lw * 0.43, -lh * 0.24, lw * 0.86)
       for (let i = 0, x = -lw * 0.43; x < lw * 0.4; i++) {
         const b = W * [0.012, 0.006, 0.018, 0.006][(i * 7) % 4]
