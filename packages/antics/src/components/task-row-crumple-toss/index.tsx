@@ -36,6 +36,8 @@ interface Ball {
   h: number
   text: string
   font: string
+  /** Which side the row's text starts from. */
+  dir: CanvasDirection
   is: 'crush' | 'aim' | 'fly' | 'held' | 'loose' | 'in'
   t: number
   still: number
@@ -254,7 +256,8 @@ export function TaskRowCrumpleToss({
       ctx.fillStyle = ink
       ctx.font = b.font
       ctx.textBaseline = 'middle'
-      ctx.fillText(b.text, -b.w / 2 + 16, 0)
+      ctx.direction = b.dir
+      ctx.fillText(b.text, (b.w / 2 - 16) * (b.dir === 'rtl' ? 1 : -1), 0)
       ctx.restore()
     }
     // creases: facets between the rim and a few inner points, each lit differently
@@ -304,7 +307,7 @@ export function TaskRowCrumpleToss({
         s.balls.push({
           x: r.left - c.left + r.width / 2, y: r.top - c.top + r.height / 2,
           vx: 0, vy: 0, a: 0, m: 0, w: r.width, h: r.height,
-          text: (el.textContent ?? '').trim(), font: `${f.fontWeight} ${f.fontSize} ${f.fontFamily}`,
+          text: (el.textContent ?? '').trim(), font: `${f.fontWeight} ${f.fontSize} ${f.fontFamily}`, dir: f.direction as CanvasDirection,
           is: 'crush', t: 0, still: 0, bump: Float32Array.from({ length: N }, () => Math.random()), row: el,
         })
         // the paper takes the row's place, and the row closes up behind it
