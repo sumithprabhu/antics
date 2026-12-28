@@ -176,7 +176,7 @@ export function PageBarrelRoll({
         if (mode) set(false)
         return
       }
-      if (isTyping(e.target) || e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.key.toLowerCase() !== key) return
+      if (isTyping(e.target) || e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.key?.toLowerCase() !== key) return
       if (mode === 2) {
         // pressed again mid-roll: keep it going
         mode = 1
@@ -196,7 +196,7 @@ export function PageBarrelRoll({
       }
     }
     const onUp = (e: KeyboardEvent) => {
-      if (e.key.toLowerCase() === key) release()
+      if (e.key?.toLowerCase() === key) release()
     }
     window.addEventListener('keydown', onDown)
     window.addEventListener('keyup', onUp)

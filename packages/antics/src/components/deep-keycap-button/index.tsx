@@ -161,7 +161,7 @@ export function DeepKeycapButton({
     const onDown = (e: PointerEvent) => !e.button && press()
     const onKey = (e: KeyboardEvent) => !e.repeat && (e.key === ' ' || e.key === 'Enter') && press()
     const typing = (e: KeyboardEvent) => (e.target as Element).closest?.('input,textarea,select,[contenteditable]')
-    const mine = (e: KeyboardEvent) => !!hotkey && e.key.toLowerCase() === hotkey.toLowerCase() && !e.ctrlKey && !e.metaKey && !e.altKey
+    const mine = (e: KeyboardEvent) => !!hotkey && e.key?.toLowerCase() === hotkey.toLowerCase() && !e.ctrlKey && !e.metaKey && !e.altKey
     let byKey = false
     const hotDown = (e: KeyboardEvent) => {
       if (!mine(e) || e.repeat || typing(e)) return
