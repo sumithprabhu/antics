@@ -17,7 +17,7 @@ const load = async (file) => {
   })
   return import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64'))
 }
-const { inWindow, HeightMap, clamp, lerp } = await load('index.ts')
+const { inWindow, HeightMap, clamp, lerp, onNewDay } = await load('index.ts')
 const { isPrimaryPress } = await load('press.ts')
 
 const date = (month, day) => new Date(2026, month - 1, day, 12)
@@ -118,4 +118,36 @@ test('lerp interpolates both ascending and descending ranges', () => {
   assert.equal(lerp(2, 10, 0.25), 4)
   assert.equal(lerp(2, 10, 1), 10)
   assert.equal(lerp(10, 2, 0.25), 8)
+})
+
+test('onNewDay runs at once, at local midnight and when the tab comes back', (t) => {
+  const page = Object.assign(new EventTarget(), { hidden: false })
+  globalThis.document = page
+  globalThis.window = globalThis
+  t.after(() => {
+    delete globalThis.document
+    delete globalThis.window
+  })
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: new Date(2026, 11, 4, 23, 59) })
+  const seen = []
+  const stop = onNewDay(() => seen.push(new Date().getDate()))
+  assert.deepEqual(seen, [4])
+  t.mock.timers.tick(59_999)
+  assert.deepEqual(seen, [4])
+  t.mock.timers.tick(1)
+  assert.deepEqual(seen, [4, 5])
+
+  page.hidden = true
+  page.dispatchEvent(new Event('visibilitychange'))
+  assert.deepEqual(seen, [4, 5])
+  page.hidden = false
+  page.dispatchEvent(new Event('visibilitychange'))
+  assert.deepEqual(seen, [4, 5, 5])
+  t.mock.timers.tick(864e5)
+  assert.deepEqual(seen, [4, 5, 5, 6])
+
+  stop()
+  page.dispatchEvent(new Event('visibilitychange'))
+  t.mock.timers.tick(864e5)
+  assert.deepEqual(seen, [4, 5, 5, 6])
 })

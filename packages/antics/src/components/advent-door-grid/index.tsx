@@ -1,5 +1,5 @@
 import { useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { clamp, prefersReducedMotion, useEnabled, type AnticProps } from '../../core'
+import { clamp, prefersReducedMotion, useEnabled, useToday, type AnticProps } from '../../core'
 
 export interface AdventDoorGridProps extends AnticProps {
   /** Doors up to and including this number can be opened. Default: today's date in December, otherwise 0. */
@@ -73,6 +73,7 @@ export function AdventDoorGrid({
   ...schedule
 }: AdventDoorGridProps) {
   const enabled = useEnabled(schedule)
+  const now = new Date(useToday())
   const [open, setOpen] = useState<Record<number, boolean>>(() => {
     const o: Record<number, boolean> = {}
     for (const n of defaultOpen ?? []) o[n] = true
@@ -82,7 +83,6 @@ export function AdventDoorGrid({
   if (!enabled) return null
 
   const count = clamp(Math.round(days), 1, 31)
-  const now = new Date()
   const upTo = day ?? (now.getMonth() === 11 ? now.getDate() : 0)
   const today = Math.min(upTo, count)
   // a step that shares no factor with the count visits every number exactly once

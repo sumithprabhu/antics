@@ -75,6 +75,38 @@ export function inWindow(from?: string, to?: string, now: Date = new Date()): bo
   return f <= t ? n >= f && n <= t : n >= f || n <= t
 }
 
+/**
+ * Calls `sync` now, at every local midnight and when the tab is shown again.
+ * Returns a function that stops it.
+ */
+export function onNewDay(sync: () => void): () => void {
+  let timer = 0
+  const run = () => {
+    sync()
+    clearTimeout(timer)
+    // Local midnight can be more or less than 24 hours away.
+    const now = new Date()
+    const time = now.getTime()
+    timer = window.setTimeout(run, now.setHours(24, 0, 0, 0) - time)
+  }
+  const onVisibility = () => {
+    if (!document.hidden) run()
+  }
+  run()
+  document.addEventListener('visibilitychange', onVisibility)
+  return () => {
+    clearTimeout(timer)
+    document.removeEventListener('visibilitychange', onVisibility)
+  }
+}
+
+/** The start of the local day in ms. Renders again when a new day begins. */
+export function useToday(): number {
+  const [today, setToday] = useState(() => new Date().setHours(0, 0, 0, 0))
+  useEffect(() => onNewDay(() => setToday(new Date().setHours(0, 0, 0, 0))), [])
+  return today
+}
+
 /** Resolves `active` + `from`/`to` after mount (so server and client agree). */
 export function useEnabled({ active = true, from, to }: AnticProps): boolean {
   const [on, setOn] = useState(false)
@@ -83,25 +115,7 @@ export function useEnabled({ active = true, from, to }: AnticProps): boolean {
       setOn(active)
       return
     }
-
-    let timer = 0
-    const sync = () => {
-      const now = new Date()
-      setOn(inWindow(from, to, now))
-      clearTimeout(timer)
-      // Local midnight can be more or less than 24 hours away.
-      const time = now.getTime()
-      timer = window.setTimeout(sync, now.setHours(24, 0, 0, 0) - time)
-    }
-    const onVisibility = () => {
-      if (!document.hidden) sync()
-    }
-    sync()
-    document.addEventListener('visibilitychange', onVisibility)
-    return () => {
-      clearTimeout(timer)
-      document.removeEventListener('visibilitychange', onVisibility)
-    }
+    return onNewDay(() => setOn(inWindow(from, to)))
   }, [active, from, to])
   return on
 }

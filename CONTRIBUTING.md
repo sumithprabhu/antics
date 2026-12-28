@@ -61,6 +61,8 @@ Import from `'../../core'`.
   for page-level antics such as cursor trails.
 - `useEnabled({ active, from, to })` → boolean. Every antic accepts
   `AnticProps` (`active`, `from`, `to`) and passes them here.
+- `useToday()` → the start of the local day in ms. Renders again at midnight, so
+  use it for anything that counts days.
 - `HeightMap` for things that pile up on a top edge (`add`, `take`, `at`, `settle`).
 - `useReducedMotion()`, `prefersReducedMotion()`, `inWindow()`, `rand`, `pick`,
   `clamp`, `lerp`, `TAU`.

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
-import { AnticHost, TAU, clamp, rand, useAnticCanvas, useEnabled, type AnticProps, type Frame } from '../../core'
+import { AnticHost, TAU, clamp, rand, useAnticCanvas, useEnabled, useToday, type AnticProps, type Frame } from '../../core'
 
 export interface PaperChainCountdownProps extends AnticProps {
   /** The bar the chain is draped across. */
@@ -51,11 +51,9 @@ const MAX_SCRAPS = 110
 const PULL = 46 // how far a loop can be pulled before it tears
 const COLORS = ['#e23b4a', '#2f9e6e', '#f4b740', '#f1ece0', '#3a7bd5']
 
-const daysUntil = (date: string) => {
+const daysUntil = (date: string, today: Date) => {
   const [m, d] = date.split('-').map(Number)
-  const now = new Date()
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
-  const next = new Date(now.getFullYear(), m - 1, d)
+  const next = new Date(today.getFullYear(), m - 1, d)
   if (next < today) next.setFullYear(next.getFullYear() + 1)
   return round((+next - +today) / 864e5)
 }
@@ -80,6 +78,8 @@ export function PaperChainCountdown({
   ...schedule
 }: PaperChainCountdownProps) {
   const enabled = useEnabled(schedule)
+  const today = useToday()
+  const full = clamp(round(days ?? daysUntil(date, new Date(today))), 0, MAX_LINKS)
   const [left, setLeft] = useState(0)
   const s = useRef({
     /** Joints between loops: one more than there are loops. */
@@ -88,6 +88,8 @@ export function PaperChainCountdown({
     links: [] as number[],
     scraps: [] as Scrap[],
     want: -1,
+    /** Loops in the whole chain, with none torn off. */
+    full: 0,
     w: 0,
     grab: -1,
     /** Where it was grabbed. */
@@ -326,10 +328,24 @@ export function PaperChainCountdown({
   useGrab(ref, (x, y) => near(x, y) >= 0, enabled)
 
   useEffect(() => {
-    s.want = clamp(round(days ?? daysUntil(date)), 0, MAX_LINKS)
+    s.want = s.full = full
     s.scraps = []
     wake()
   }, [days, date, resetKey, enabled])
+
+  // A new day has begun. Loops that are already torn off stay off.
+  useEffect(() => {
+    if (full === s.full) return
+    if (s.want >= 0 || full > s.full) s.want = full
+    else if (s.links.length > full) {
+      s.links.length = full
+      s.nodes.length = full + 1
+      s.grab = -1
+      setLeft(full)
+    }
+    s.full = full
+    wake()
+  }, [full])
 
   return (
     <AnticHost canvasRef={ref} bleed={[0, 0, DROP, 0]} className={className} style={style}>
