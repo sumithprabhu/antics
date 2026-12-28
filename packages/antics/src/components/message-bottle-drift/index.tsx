@@ -55,7 +55,7 @@ export function MessageBottleDrift({
   const [open, setOpen] = useState(false)
   const [text, setText] = useState('')
   const key = useRef<HTMLButtonElement | null>(null)
-  const paper = useRef<HTMLFormElement | null>(null)
+  const paper = useRef<HTMLDivElement | null>(null)
   const s = useRef({
     x: -1,
     y: 0,
@@ -305,13 +305,11 @@ export function MessageBottleDrift({
             disabled={open}
             style={{ position: 'absolute', top: 0, left: 0, width: L, height: L, padding: 0, border: 0, borderRadius: L, background: 'none', pointerEvents: 'none' }}
           />
-          <form
+          <div
             ref={inert(!open, paper)}
-            onSubmit={(e) => {
-              e.preventDefault()
-              close(true)
-            }}
-            onKeyDown={(e: KeyboardEvent) => e.key === 'Escape' && close()}
+            role="group"
+            aria-label="Message in the bottle"
+            onKeyDown={(e: KeyboardEvent) => e.key === 'Escape' && !e.nativeEvent.isComposing && close()}
             style={{
               position: 'absolute',
               zIndex: 2,
@@ -338,10 +336,24 @@ export function MessageBottleDrift({
             </button>
             {note}
             <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-              <input value={text} onChange={(e) => setText(e.target.value)} placeholder={placeholder} aria-label={placeholder || 'Reply'} maxLength={140} style={{ ...field, flex: 1, background: 'rgba(120,80,30,.13)' }} />
-              <button style={{ ...field, background: '#7a4f26', color: '#fff', cursor: 'pointer' }}>Cast</button>
+              <input
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                onKeyDown={(e) => {
+                  // The reply may be inside the host's form; Enter casts only this message.
+                  if (e.key !== 'Enter' || e.nativeEvent.isComposing || e.keyCode === 229) return
+                  e.preventDefault()
+                  e.stopPropagation()
+                  close(true)
+                }}
+                placeholder={placeholder}
+                aria-label={placeholder || 'Reply'}
+                maxLength={140}
+                style={{ ...field, flex: 1, background: 'rgba(120,80,30,.13)' }}
+              />
+              <button type="button" onClick={() => close(true)} style={{ ...field, background: '#7a4f26', color: '#fff', cursor: 'pointer' }}>Cast</button>
             </div>
-          </form>
+          </div>
         </>
       )}
     </AnticHost>

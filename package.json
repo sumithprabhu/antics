@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "npm run gen && npm run dev -w web",
     "build": "npm run build -w antics-ui && npm run build -w web",
-    "test": "node --test packages/antics/tests/core.test.mjs",
+    "test": "node --test packages/antics/tests/*.test.mjs",
     "gen": "npm run gen -w antics-ui",
     "typecheck": "npm run typecheck -w antics-ui && npm run typecheck -w web"
   }
