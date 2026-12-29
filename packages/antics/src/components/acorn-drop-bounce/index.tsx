@@ -1,5 +1,6 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import { AnticHost, TAU, clamp, pick, rand, useAnticCanvas, useEnabled, type AnticProps, type Frame } from '../../core'
+import { isPrimaryPress } from '../../core/press'
 
 export interface AcornDropBounceProps extends AnticProps {
   /** A navbar with some page under it. The oak branch grows along the first element. */
@@ -359,7 +360,7 @@ export function AcornDropBounce({
       }, ms),
     )
     const press = (e: MouseEvent | TouchEvent) => {
-      if ('button' in e && e.button) return
+      if ('button' in e && !isPrimaryPress(e)) return
       const p = 'touches' in e ? e.touches[0] : e
       const r = ref.current?.getBoundingClientRect()
       if (!r) return
