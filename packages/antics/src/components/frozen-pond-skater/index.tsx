@@ -296,6 +296,7 @@ export function FrozenPondSkater({
   useEffect(() => {
     if (!enabled) return
     const press = (e: MouseEvent) => {
+      if (e.button) return
       if ((e.target as Element).closest('a,button,input,textarea')) return
       const r = ref.current?.getBoundingClientRect()
       if (!r) return

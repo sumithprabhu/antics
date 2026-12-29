@@ -350,6 +350,7 @@ export function FirecrackerStringPop({
   useEffect(() => {
     if (!enabled) return
     const press = (e: MouseEvent) => {
+      if (e.button) return
       const r = ref.current?.getBoundingClientRect()
       if (!r) return
       const y = e.clientY - r.top

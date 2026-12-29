@@ -394,6 +394,7 @@ export function SparklerHeadingTrace({
   useEffect(() => {
     if (!enabled) return
     const grab = (e: MouseEvent | TouchEvent) => {
+      if ('button' in e && e.button) return
       const r = text()?.getBoundingClientRect()
       const c = ref.current?.getBoundingClientRect()
       if (!c) return

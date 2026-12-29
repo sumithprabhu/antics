@@ -319,6 +319,7 @@ export function CampfireEmberPoke({
     if (!enabled) return
     s.left = burnTime
     const press = (e: MouseEvent | TouchEvent) => {
+      if ('button' in e && e.button) return
       const p = 'touches' in e ? e.touches[0] : e
       const r = ref.current?.getBoundingClientRect()
       if (!r) return

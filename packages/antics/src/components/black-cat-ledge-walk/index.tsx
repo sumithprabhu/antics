@@ -324,6 +324,7 @@ export function BlackCatLedgeWalk({
     const el = host.current
     if (!el || !enabled) return
     const press = (e: MouseEvent) => {
+      if (e.button) return
       const r = ref.current?.getBoundingClientRect()
       if (!r) return
       const x = e.clientX - r.left

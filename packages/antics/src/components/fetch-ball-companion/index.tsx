@@ -458,6 +458,7 @@ export function FetchBallCompanion({
     }
     // only a press on the ball is ours; anywhere else the page scrolls and clicks as usual
     const press = (e: MouseEvent | TouchEvent) => {
+      if ('button' in e && e.button) return
       const p = 'touches' in e ? e.touches[0] : e
       took = hit(p)
       // a double-click throws; it should not also select a word

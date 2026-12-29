@@ -226,6 +226,7 @@ export function CatherineWheelSpin({
   useEffect(() => {
     if (!enabled) return
     const grab = (e: MouseEvent | TouchEvent) => {
+      if ('button' in e && e.button) return
       const p = 'touches' in e ? e.touches[0] : e
       const r = ref.current?.getBoundingClientRect()
       if (!r) return
