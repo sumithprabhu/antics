@@ -6,7 +6,15 @@ import type { AnticMeta } from '../../../packages/antics/src/types'
 import { popularity } from './likes'
 import { MOMENTS, MOMENT_OF, PLACES, placesOf, star, type Moment, type Place } from './moments'
 
-const metaModules = import.meta.glob<{ meta: AnticMeta }>('../../../packages/antics/src/components/*/meta.ts', { eager: true })
+const metaModules = import.meta.glob<{ meta: AnticMeta }>('../../../packages/antics/src/components/*/meta.ts', { eager: true, query: '?catalog' })
+const detailModules = import.meta.glob<{ meta: AnticMeta }>('../../../packages/antics/src/components/*/meta.ts')
+
+/** Full documentation is requested only when its component page opens. */
+export async function loadDetail(antic: Antic): Promise<Antic> {
+  const path = `../../../packages/antics/src/components/${antic.slug}/meta.ts`
+  const { meta } = await detailModules[path]()
+  return { ...antic, ...meta }
+}
 const demoModules = import.meta.glob<{ default: ComponentType }>('../../../packages/antics/src/components/*/demo.tsx')
 
 export interface Antic extends AnticMeta {
@@ -117,7 +125,7 @@ export function search(query: string, list: Antic[] = ANTICS): Antic[] {
 
 /** Components that share the most tags with this one, same moment breaking ties. */
 export function related(a: Antic, n = 3): Antic[] {
-  return ANTICS.filter((o) => o !== a)
+  return ANTICS.filter((o) => o.slug !== a.slug)
     .map((o) => ({ o, s: o.tags.filter((t) => a.tags.includes(t)).length * 2 + (o.moment === a.moment ? 1 : 0) }))
     .filter((r) => r.s > 1)
     .sort((x, y) => y.s - x.s)
