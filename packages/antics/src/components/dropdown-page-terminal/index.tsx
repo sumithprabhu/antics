@@ -236,6 +236,7 @@ export function DropdownPageTerminal({
 
   const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
+      if (e.nativeEvent.isComposing || e.keyCode === 229) return
       run(text)
       setText('')
     } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
