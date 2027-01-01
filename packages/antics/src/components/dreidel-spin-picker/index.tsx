@@ -1,5 +1,6 @@
-import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { AnticHost, TAU, clamp, prefersReducedMotion, rand, useAnticCanvas, useEnabled, type AnticProps, type Frame } from '../../core'
+import { CanvasResult } from '../../core/canvas-text'
 import { isCovered } from '../../core/press'
 
 export interface DreidelSpinPickerProps extends AnticProps {
@@ -49,6 +50,7 @@ export function DreidelSpinPicker({
   ...schedule
 }: DreidelSpinPickerProps) {
   const enabled = useEnabled(schedule)
+  const [landed, setLanded] = useState({ turn: 0, face: 0 })
   const s = useRef({
     x: -1, // tip position along the top edge, px from the element's left
     vx: 0,
@@ -86,6 +88,13 @@ export function DreidelSpinPicker({
     s.goal = s.th + Math.atan2(Math.sin(off), Math.cos(off))
   }
 
+  const land = () => {
+    const face = s.win
+    // A second spin can land on the same face and still needs announcing.
+    setLanded((last) => ({ turn: last.turn + 1, face }))
+    onLand?.(face, labels[face])
+  }
+
   const kick = (power: number, vx: number) => {
     s.cool = 0.3
     if (prefersReducedMotion()) {
@@ -95,7 +104,7 @@ export function DreidelSpinPicker({
       s.th = s.goal
       s.mode = 0
       s.pop = 1
-      onLand?.(s.win, labels[s.win])
+      land()
       return
     }
     if (s.mode !== 1) {
@@ -163,7 +172,7 @@ export function DreidelSpinPicker({
           s.tv *= -0.35
           if (Math.abs(s.tv) < 0.7) {
             s.tv = s.vx = s.mode = 0
-            onLand?.(s.win, labels[s.win])
+            land()
           }
         }
       } else {
@@ -300,6 +309,12 @@ export function DreidelSpinPicker({
   return (
     <AnticHost canvasRef={ref} bleed={[TOP, SIDE, 0, SIDE]} className={className} style={style}>
       {children}
+      {enabled && (
+        <CanvasResult
+          initial={`Starting face. ${labels[0]}`}
+          result={landed.turn ? `Spin ${landed.turn}. ${labels[landed.face]}` : ''}
+        />
+      )}
     </AnticHost>
   )
 }

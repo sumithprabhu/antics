@@ -1,5 +1,6 @@
-import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { AnticHost, TAU, clamp, rand, useAnticCanvas, useEnabled, type AnticProps, type Frame } from '../../core'
+import { CanvasResult } from '../../core/canvas-text'
 import { isCovered } from '../../core/press'
 
 export interface BoBingDiceBowlProps extends AnticProps {
@@ -40,6 +41,8 @@ const R = 9.5 // die collision radius
 const KY = 0.36 // how much the floor is squashed by the viewing angle
 const MAX_SPARKS = 28
 const RANKS = ['Roll again', '一秀 · Yixiu', '二举 · Erju', '四进 · Sijin', '三红 · Sanhong', '对堂 · Duitang', '状元 · Zhuangyuan']
+const OPENING = [4, 2, 6, 4, 1, 3]
+const OPENING_RANK = /* @__PURE__ */ rankOf(OPENING)
 // pip positions per face, in units of the half-face
 const PIPS: number[][] = [
   [0, 0],
@@ -86,11 +89,13 @@ export function BoBingDiceBowl({
   ...schedule
 }: BoBingDiceBowlProps) {
   const enabled = useEnabled(schedule)
+  const [result, setResult] = useState('')
   const s = useRef({
+    turns: 0,
     dice: [] as Die[],
     sparks: [] as { x: number; y: number; vx: number; vy: number; life: number }[],
     rolling: false,
-    rank: 2,
+    rank: OPENING_RANK,
     /** Label fade, 0 to 1. */
     lab: 1,
     /** Cursor position last frame, so a fast sweep cannot jump over a die. */
@@ -104,11 +109,10 @@ export function BoBingDiceBowl({
 
   if (!s.dice.length) {
     // an opening throw that already scored, so the label has something to say
-    const faces = [4, 2, 6, 4, 1, 3]
     for (let i = 0; i < 6; i++) {
       const a = i * 1.26
       const d = i < 5 ? 25 : 0
-      s.dice.push({ x: Math.cos(a) * d, y: Math.sin(a) * d, z: 0, vx: 0, vy: 0, vz: 0, a: i * 0.9, spin: 0, face: faces[i], tick: 0 })
+      s.dice.push({ x: Math.cos(a) * d, y: Math.sin(a) * d, z: 0, vx: 0, vy: 0, vz: 0, a: i * 0.9, spin: 0, face: OPENING[i], tick: 0 })
     }
   }
 
@@ -227,6 +231,7 @@ export function BoBingDiceBowl({
       s.rolling = false
       const faces = dice.map((d) => d.face)
       s.rank = rankOf(faces)
+      setResult(`Roll ${++s.turns}. ${faces.join(', ')}. ${RANKS[s.rank]}`)
       onRoll?.(faces, s.rank ? RANKS[s.rank].slice(5) : '')
       if (!reduced) for (let i = 0; i < s.rank * 4 && s.sparks.length < MAX_SPARKS; i++) s.sparks.push({ x: cx + rand(-40, 40), y: cy, vx: rand(-80, 80), vy: rand(-240, -90), life: 1 })
     }
@@ -374,6 +379,7 @@ export function BoBingDiceBowl({
   return (
     <AnticHost canvasRef={ref} bleed={[TOP, SIDE, 0, SIDE]} className={className} style={style}>
       {children}
+      {enabled && <CanvasResult initial={`Starting dice. ${OPENING.join(', ')}. ${RANKS[OPENING_RANK]}`} result={result} />}
     </AnticHost>
   )
 }

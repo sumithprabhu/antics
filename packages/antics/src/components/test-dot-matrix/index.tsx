@@ -1,5 +1,6 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import { AnticHost, TAU, clamp, useAnticCanvas, useEnabled, type AnticProps, type Frame } from '../../core'
+import { hiddenText } from '../../core/canvas-text'
 
 export interface TestDotMatrixProps extends AnticProps {
   /** Number of tests in the run: one dot each (the grid draws at most 600). */
@@ -82,11 +83,11 @@ export function TestDotMatrix({
   const fullH = rows * cell - gap
 
   let reported = 0
-  let failed = 0
+  const failures: string[] = []
   for (let i = 0; i < total; i++) {
     const r = results[i]
     if (r === 'pass' || r === 'fail') reported++
-    if (r === 'fail') failed++
+    if (r === 'fail') failures.push(names?.[i]?.trim() || `Test ${i + 1}`)
   }
 
   const ripple = (x: number, y: number, strength: number) => {
@@ -193,22 +194,26 @@ export function TestDotMatrix({
   if (done) return <>{children}</>
 
   return (
-    <div
-      role="progressbar"
-      aria-label={label}
-      aria-valuemin={0}
-      aria-valuemax={total}
-      aria-valuenow={reported}
-      aria-valuetext={`${reported} of ${total} tests, ${failed} failed`}
-      className={className}
-      style={style}
-      data-antic=""
-    >
-      {enabled ? (
-        <AnticHost canvasRef={ref} bleed={BLEED} style={{ width: fullW, maxWidth: '100%', aspectRatio: `${fullW} / ${fullH}` }} />
-      ) : (
-        `${reported} / ${total}`
-      )}
-    </div>
+    <>
+      <div
+        role="progressbar"
+        aria-label={label}
+        aria-valuemin={0}
+        aria-valuemax={total}
+        aria-valuenow={reported}
+        aria-valuetext={`${reported} of ${total} tests, ${failures.length} failed`}
+        className={className}
+        style={style}
+        data-antic=""
+      >
+        {enabled ? (
+          <AnticHost canvasRef={ref} bleed={BLEED} style={{ width: fullW, maxWidth: '100%', aspectRatio: `${fullW} / ${fullH}` }} />
+        ) : (
+          `${reported} / ${total}`
+        )}
+      </div>
+      {/* Some readers only speak the percentage. Keep names outside the progressbar. */}
+      {enabled && failures.length > 0 && <span style={hiddenText}>Failed tests. {failures.join(', ')}</span>}
+    </>
   )
 }

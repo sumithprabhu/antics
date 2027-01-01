@@ -1,5 +1,6 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import { AnticHost, TAU, clamp, lerp, rand, useAnticCanvas, useEnabled, type AnticProps, type Frame } from '../../core'
+import { hiddenText } from '../../core/canvas-text'
 import { isCovered } from '../../core/press'
 
 export interface OonjalSwingBadgeProps extends AnticProps {
@@ -264,6 +265,7 @@ export function OonjalSwingBadge({
   return (
     <AnticHost canvasRef={ref} bleed={[0, SIDE, length + DROP, SIDE]} className={className} style={style}>
       {children}
+      {enabled && <span style={hiddenText}>{label}</span>}
     </AnticHost>
   )
 }

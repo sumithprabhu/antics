@@ -1,5 +1,6 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import { AnticHost, clamp, useAnticCanvas, useEnabled, type AnticProps, type Frame } from '../../core'
+import { hiddenText } from '../../core/canvas-text'
 import { isCovered } from '../../core/press'
 
 export interface PriceTagSlasherProps extends AnticProps {
@@ -240,6 +241,7 @@ export function PriceTagSlasher({
   return (
     <AnticHost canvasRef={ref} bleed={[0, SIDE, DROP, SIDE]} className={className} style={{ display: 'inline-block', ...style }}>
       {children}
+      {enabled && <span style={hiddenText}>Was {was}. Now {now}. {label}</span>}
     </AnticHost>
   )
 }
