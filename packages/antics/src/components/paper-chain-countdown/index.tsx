@@ -80,8 +80,10 @@ export function PaperChainCountdown({
 }: PaperChainCountdownProps) {
   const enabled = useEnabled(schedule)
   const today = useToday()
-  const full = clamp(round(days ?? daysUntil(date, new Date(today))), 0, MAX_LINKS)
+  const requested = max(0, round(days ?? daysUntil(date, new Date(today))))
+  const full = clamp(requested, 0, MAX_LINKS)
   const [left, setLeft] = useState(0)
+  const [shownLeft, setShownLeft] = useState(requested)
   const s = useRef({
     /** Joints between loops: one more than there are loops. */
     nodes: [] as Node[],
@@ -135,6 +137,7 @@ export function PaperChainCountdown({
     const n = s.links.length
     if (!n) for (let k = 0; k < 90; k++) scrap(x, y, colors[k % colors.length] ?? COLORS[0], rand(0.15, 0.34), rand(-420, 420), rand(-460, 60))
     setLeft(n)
+    setShownLeft((d) => max(0, d - 1))
     onTear?.(n)
   }
 
@@ -331,8 +334,9 @@ export function PaperChainCountdown({
   useEffect(() => {
     s.want = s.full = full
     s.scraps = []
+    setShownLeft(requested)
     wake()
-  }, [days, date, resetKey, enabled])
+  }, [days, date, resetKey, enabled, requested])
 
   // A new day has begun. Loops that are already torn off stay off.
   useEffect(() => {
@@ -360,7 +364,7 @@ export function PaperChainCountdown({
             wake()
           }}
           style={{ position: 'absolute', left: 'calc(50% - 32px)', bottom: -8, width: 64, height: 4, padding: 0, border: 0, background: 'none', pointerEvents: 'none' }}
-          aria-label={left ? `${left} ${unit}. Tear off a loop` : doneText}
+          aria-label={shownLeft ? `${shownLeft} ${unit}. Tear off a loop` : doneText}
         />
       )}
     </AnticHost>
