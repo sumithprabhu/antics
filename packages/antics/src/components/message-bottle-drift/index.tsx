@@ -106,6 +106,10 @@ export function MessageBottleDrift({
     wake()
   }
 
+  useEffect(() => {
+    if (open) paper.current?.focus({ preventScroll: true })
+  }, [open])
+
   const draw = ({ ctx, w, h, dt, t, pointer, reduced }: Frame) => {
     const line = TOP - DEEP
     const n = Math.ceil(w / GAP) + 1
@@ -310,6 +314,7 @@ export function MessageBottleDrift({
           <div
             ref={inert(!open, paper)}
             role="group"
+            tabIndex={-1}
             aria-label="Message in the bottle"
             onKeyDown={(e: KeyboardEvent) => e.key === 'Escape' && !e.nativeEvent.isComposing && close()}
             style={{
