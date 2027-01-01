@@ -8,6 +8,7 @@
 
 ## Checks
 
+- [ ] `npm test` passes
 - [ ] `npm run typecheck` and `npm run build` pass
 - [ ] Tried it in a browser
 - [ ] Tried it with reduced motion turned on
