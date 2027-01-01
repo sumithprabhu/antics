@@ -78,8 +78,13 @@ export function WaxSealEnvelope({
     timers.current.forEach(clearTimeout)
     timers.current = []
   }
+  /** The focused part is about to go: keep focus here instead of losing it to the page. */
+  const hold = () => {
+    if (host.current?.contains(document.activeElement)) host.current.focus({ preventScroll: true })
+  }
   const start = () => {
     if (timers.current.length) return
+    hold()
     setCrack(1)
     timers.current = TIMES.map((ms, i) =>
       setTimeout(
@@ -106,6 +111,7 @@ export function WaxSealEnvelope({
   }
   const seal = () => {
     stop()
+    hold()
     setStage(0)
     setCrack(0)
   }
@@ -115,6 +121,10 @@ export function WaxSealEnvelope({
     else if (open === false) seal()
   }, [open])
   useEffect(() => stop, [])
+  // the letter is out: hand it the focus the seal had
+  useEffect(() => {
+    if (stage === 4 && document.activeElement === host.current) letter.current?.focus({ preventScroll: true })
+  }, [stage])
 
   if (!enabled) {
     return (
@@ -194,10 +204,12 @@ export function WaxSealEnvelope({
   )
 
   return (
-    <div ref={host} data-antic="" className={className} style={{ position: 'relative', display: 'grid', placeItems: 'center', minHeight: eh, ...style }}>
+    <div ref={host} tabIndex={-1} data-antic="" className={className} style={{ outline: 'none', position: 'relative', display: 'grid', placeItems: 'center', minHeight: eh, ...style }}>
       <div
         ref={inert(!out, letter)}
+        tabIndex={-1}
         style={{
+          outline: 'none',
           width: '100%',
           gridArea: '1/1',
           zIndex: out ? 5 : 2,
