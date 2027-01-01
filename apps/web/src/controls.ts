@@ -186,8 +186,18 @@ export function controlsFor(antic: Antic, base: Record<string, unknown>): Contro
 
 /* ---------- code ---------- */
 
+function literal(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(literal).join(', ')}]`
+  if (value && typeof value === 'object') {
+    const entries = Object.entries(value).map(([key, item]) => `${literal(key)}:${literal(item)}`)
+    return `{${entries.join(', ')}}`
+  }
+  const json = JSON.stringify(value)
+  return typeof value === 'string' && !value.includes("'") ? `'${json.slice(1, -1).replace(/\\"/g, '"')}'` : json
+}
+
 const attr = (name: string, value: unknown) =>
-  typeof value === 'string' && !/["\\\n{}]/.test(value) ? `${name}="${value}"` : `${name}={${JSON.stringify(value).replace(/"/g, "'").replace(/,/g, ', ')}}`
+  typeof value === 'string' && !/["\\\n{}]/.test(value) ? `${name}="${value}"` : `${name}={${literal(value)}}`
 
 /** The usage example with the changed props written into its opening tag. */
 export function withProps(usage: string, name: string, values: Record<string, unknown>): string {
