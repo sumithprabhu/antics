@@ -241,11 +241,13 @@ export function CoinDropIntoTotal({
     }
   }, [enabled])
 
-  const figure = Math.round(shown)
+  const decimals = Number.isInteger(total) ? 0 : Math.min(20, (String(total).split('.')[1] ?? '').length)
+  const figure = Number(shown.toFixed(decimals))
+  const formatted = figure.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
   return (
     <AnticHost canvasRef={ref} bleed={[TOP, SIDE, 30, SIDE]} className={className} style={style}>
       <div ref={body} style={{ transformOrigin: '50% 100%' }}>
-        {children ? children(figure) : <span style={{ fontSize: 34, fontWeight: 750, fontVariantNumeric: 'tabular-nums' }}>{prefix + figure.toLocaleString('en-US')}</span>}
+        {children ? children(figure) : <span style={{ fontSize: 34, fontWeight: 750, fontVariantNumeric: 'tabular-nums' }}>{prefix + formatted}</span>}
       </div>
       {enabled && (
         <button
