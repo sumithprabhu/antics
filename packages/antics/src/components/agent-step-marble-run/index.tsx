@@ -41,8 +41,8 @@ const { abs, min, max, hypot, cos, sin } = Math
 
 interface LoaderProps {
   draw: (frame: Frame, out: number) => boolean
-  /** A press at canvas x, y. Return true if it landed on the toy. */
-  press: (x: number, y: number) => boolean
+  /** A press at canvas x, y. Return 1 if it landed on the toy, 2 if it picked something up. */
+  press: (x: number, y: number) => number
   poke: (dir: number) => void
   done: boolean
   /** Seconds the canvas plays on over the finished content. */
@@ -81,14 +81,14 @@ function Loader({ draw, press, poke, done, tail, play, height, label, value, cla
   useEffect(() => {
     const el = host.current
     if (!el || !on) return
-    let mine = false
+    let mine = 0
     const down = (e: PointerEvent) => {
       const box = ref.current!.getBoundingClientRect()
-      mine = !e.button && latest.current(e.clientX - box.left, e.clientY - box.top)
+      mine = e.button ? 0 : latest.current(e.clientX - box.left, e.clientY - box.top)
       if (mine) wake()
     }
-    // only a press on the toy itself keeps the page from scrolling
-    const touch = (e: TouchEvent) => mine && e.preventDefault()
+    // only a marble under the finger keeps the page from scrolling
+    const touch = (e: TouchEvent) => mine > 1 && e.preventDefault()
     el.addEventListener('pointerdown', down)
     el.addEventListener('touchstart', touch, { passive: false })
     return () => {
@@ -98,7 +98,7 @@ function Loader({ draw, press, poke, done, tail, play, height, label, value, cla
   }, [on])
 
   return (
-    <div ref={host} data-antic="" className={className} style={{ position: 'relative', ...style }}>
+    <div ref={host} data-antic="" className={className} style={{ position: 'relative', touchAction: on ? 'pan-y' : undefined, ...style }}>
       {children}
       {!done && (
         <div
@@ -358,18 +358,18 @@ export function AgentStepMarbleRun({
     if (m) {
       m.held = true
       s.held = m
-      return true
+      return 2
     }
     for (let i = 0; i < n; i++) {
       const [ax, ay, bx, by] = rail(i, s.w)
       if (x > ax - 4 && x < bx + 4 && abs(y - (ay + ((by - ay) * (x - ax)) / (bx - ax))) < 11) {
         s.rail = i
-        return true
+        return 1
       }
     }
-    if (y > height - 14) return false
+    if (y > height - 14) return 0
     s.drop = [clamp(x, marbleSize, s.w - marbleSize), y]
-    return true
+    return 1
   }
   const poke = (dir: number) => {
     if (dir) for (let i = 0; i < n; i++) s.dtip[i] = (s.dtip[i] || 0) + dir * 2.6

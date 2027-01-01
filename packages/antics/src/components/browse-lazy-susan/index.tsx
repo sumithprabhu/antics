@@ -61,7 +61,7 @@ export function BrowseLazySusan({
   const enabled = useEnabled(schedule)
   const [front, setFront] = useState(0)
   const n = Math.max(1, items.length)
-  const s = useRef({ a: FRONT, v: 0, held: false, last: 0, dv: 0, lids: [] as number[], picked: -1, goal: NaN, moved: 0, out: 0, x: 0, cy: 0, rx: 0, ry: 0 }).current
+  const s = useRef({ a: FRONT, v: 0, held: false, last: 0, dv: 0, lids: [] as number[], picked: -1, goal: NaN, moved: 0, out: 0, x: 0, cy: 0, rx: 0, ry: 0, was: [0, 0] }).current
 
   const draw = ({ ctx, w, h, dt, t, pointer, reduced }: Frame) => {
     const cx = w / 2
@@ -222,8 +222,15 @@ export function BrowseLazySusan({
           e.currentTarget.setPointerCapture(e.pointerId)
           s.last = Math.atan2(v, u)
           s.held = true
+          s.was = [s.a, s.picked]
           s.moved = s.dv = 0
           wake()
+        }}
+        onPointerCancel={() => {
+          // the page scrolls instead: no spin, no tap and no new pick
+          ;[s.a, s.picked] = s.was
+          s.v = 0
+          s.moved = 1
         }}
         onLostPointerCapture={() => {
           s.held = false
@@ -236,7 +243,7 @@ export function BrowseLazySusan({
           }
           wake()
         }}
-        style={{ height: HEIGHT, cursor: 'grab', touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}
+        style={{ height: HEIGHT, cursor: 'grab', touchAction: 'pan-y', userSelect: 'none', WebkitUserSelect: 'none' }}
       />
       {it && (
         <a

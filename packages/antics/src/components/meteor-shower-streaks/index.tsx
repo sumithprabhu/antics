@@ -321,6 +321,12 @@ export function MeteorShowerStreaks({
   }
 
   const { ref } = useAnticCanvas(draw, enabled)
+  useEffect(() => {
+    // the swipe became a scroll: it was no wish
+    const drop = () => void (s.aim = null)
+    addEventListener('pointercancel', drop)
+    return () => removeEventListener('pointercancel', drop)
+  }, [])
   useGrab(ref, enabled, (x, y) => (s.held ? 'grabbing' : find(x, y) ? 'grab' : sky(x, y) && 'pointer'))
 
   return (
@@ -396,7 +402,7 @@ function paint(ctx: CanvasRenderingContext2D, o: Rock, rock: string, glow: strin
   ctx.restore()
 }
 
-/** Cursor and touch manners: a press on the toy must not select text or scroll the page. */
+/** Cursor and touch manners: a press on the toy must not select text, and holding a piece of it must not scroll the page. */
 function useGrab(
   ref: RefObject<HTMLCanvasElement | null>,
   on: boolean,
@@ -412,9 +418,22 @@ function useGrab(
       const r = ref.current!.getBoundingClientRect()
       return latest.current(p.clientX - r.left, p.clientY - r.top) || ''
     }
+    /** Where a finger landed on the sky, then true once it is a throw. */
+    let aim: Touch | boolean = false
     const press = (e: MouseEvent | TouchEvent) => {
+      aim = false
       if (isCovered(e, ref.current)) return
-      if (at('touches' in e ? e.touches[0] : e)) e.preventDefault()
+      const touch = 'touches' in e && e.touches[0]
+      const c = at(touch || (e as MouseEvent))
+      // a finger still scrolls the page, unless it lands on a rock
+      if (touch && c === 'pointer') aim = touch
+      else if (c) e.preventDefault()
+    }
+    const swipe = (e: TouchEvent) => {
+      const { clientX, clientY } = e.touches[0]
+      // sideways it throws a meteor, up and down it scrolls
+      aim = !!aim && !e.touches[1] && (aim === true || abs(clientX - aim.clientX) > abs(clientY - aim.clientY))
+      if (aim) e.preventDefault()
     }
     const move = (e: PointerEvent) => {
       const c = at(e)
@@ -422,10 +441,12 @@ function useGrab(
     }
     addEventListener('mousedown', press)
     addEventListener('touchstart', press, { passive: false })
+    addEventListener('touchmove', swipe, { passive: false })
     addEventListener('pointermove', move)
     return () => {
       removeEventListener('mousedown', press)
       removeEventListener('touchstart', press)
+      removeEventListener('touchmove', swipe)
       removeEventListener('pointermove', move)
       if (shown) root.cursor = ''
     }

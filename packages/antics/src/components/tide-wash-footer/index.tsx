@@ -299,7 +299,7 @@ export function TideWashFooter({
   })
 
   return (
-    <AnticHost canvasRef={ref} className={className} style={{ paddingTop: enabled ? height : 0, ...style }}>
+    <AnticHost canvasRef={ref} className={className} style={{ paddingTop: enabled ? height : 0, touchAction: enabled ? 'pan-y' : undefined, ...style }}>
       {children}
     </AnticHost>
   )
@@ -376,7 +376,7 @@ function paint(ctx: CanvasRenderingContext2D, o: Shell, color: string, held: boo
   ctx.restore()
 }
 
-/** Cursor and touch manners: a press on the toy must not select text or scroll the page. */
+/** Cursor and touch manners: a press on the toy must not select text, and holding a piece of it must not scroll the page. */
 function useGrab(
   ref: RefObject<HTMLCanvasElement | null>,
   on: boolean,
@@ -394,7 +394,8 @@ function useGrab(
     }
     const press = (e: MouseEvent | TouchEvent) => {
       if (isCovered(e, ref.current)) return
-      if (at('touches' in e ? e.touches[0] : e)) e.preventDefault()
+      // a finger still scrolls the page, unless it lands on something to pick up
+      if ('touches' in e ? /^grab/.test(at(e.touches[0])) : at(e)) e.preventDefault()
     }
     const move = (e: PointerEvent) => {
       const c = at(e)
