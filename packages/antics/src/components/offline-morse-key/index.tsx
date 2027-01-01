@@ -90,7 +90,8 @@ export function OfflineMorseKey({
   const [held, setHeld] = useState(false)
   const [conn, setConn] = useState(false)
   const [tape, setTape] = useState(() => word('HI', 0))
-  const s = useRef({ tape, id: 9, t0: 0, timer: 0, checked: 0, was: false, conn: false }).current
+  const s = useRef({ tape, id: 1, t0: 0, timer: 0, checked: 0, was: false, conn: false }).current
+  const freshWord = (text: string) => [...text].map((c) => ({ k: ++s.id, m: CODES[c.charCodeAt(0) - 65], c }))
 
   const put = (next: Mark[]) => setTape((s.tape = next.slice(-MAX)))
 
@@ -161,7 +162,7 @@ export function OfflineMorseKey({
       if (s.conn) {
         s.conn = false
         setConn(false)
-        put(word('HI', (s.id += 3)))
+        put(freshWord('HI'))
       }
       return
     }
@@ -172,7 +173,7 @@ export function OfflineMorseKey({
     // Back online: print CONNECTED, let it be read, then roll the tape up.
     s.conn = true
     setConn(true)
-    put(word('CONNECTED', (s.id += 10)))
+    put(freshWord('CONNECTED'))
     const t = setTimeout(() => setRolled(true), prefersReducedMotion() ? 0 : 2600)
     return () => clearTimeout(t)
   }, [up, enabled])
