@@ -76,6 +76,7 @@ export function GravitySpill404({
   const on = enabled && (spilled ?? own)
   const page = useRef<HTMLDivElement | null>(null)
   const layer = useRef<HTMLDivElement | null>(null)
+  const finishRestore = useRef<(() => void) | null>(null)
   const s = useRef({ bodies: [] as Body[], held: null as Body | null, gx: 0, gy: 0, calm: 0, cx: 0, cy: 0 }).current
 
   const toggle = (v: boolean) => {
@@ -143,6 +144,7 @@ export function GravitySpill404({
     s.bodies = []
     s.held = null
     const show = () => {
+      finishRestore.current = null
       for (const b of old) if (b.im) b.el.remove()
       else b.el.style.visibility = ''
       if (page.current && !s.bodies.length) page.current.style.visibility = ''
@@ -152,7 +154,11 @@ export function GravitySpill404({
       b.el.style.transition = `transform .55s cubic-bezier(.3,1.3,.5,1) ${rand(0, 0.12)}s`
       b.el.style.transform = 'none'
     }
-    setTimeout(show, 700)
+    const timer = setTimeout(show, 700)
+    finishRestore.current = () => {
+      clearTimeout(timer)
+      show()
+    }
   }
 
   /** Points of `p` inside `q` push the two apart, with friction. */
@@ -273,11 +279,15 @@ export function GravitySpill404({
 
   useEffect(() => {
     if (!on) return
+    // Remove returning pieces before the next spill takes over the same pins.
+    finishRestore.current?.()
     loosen()
     s.calm = 0
     wake()
     return () => restore(!page.current?.isConnected || matchMedia('(prefers-reduced-motion: reduce)').matches)
   }, [on])
+
+  useEffect(() => () => finishRestore.current?.(), [])
 
   useEffect(() => {
     const host = page.current?.parentElement
