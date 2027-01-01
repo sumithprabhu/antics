@@ -108,8 +108,8 @@ export function CaughtUpSunriseLine({
     paint()
   }
 
-  const rise = reduced ? 'none' : up ? '1.5s cubic-bezier(.2,.9,.3,1.12)' : '.7s cubic-bezier(.6,0,.9,.5)'
-  const fade = reduced ? 'none' : `opacity ${up ? 1.4 : 0.6}s ease`
+  const rise = reduced ? '0s' : up ? '1.5s cubic-bezier(.2,.9,.3,1.12)' : '.7s cubic-bezier(.6,0,.9,.5)'
+  const fade = reduced ? 'opacity 0s' : `opacity ${up ? 1.4 : 0.6}s ease`
   const tint = 'color-mix(in oklab,var(--c) 22%,transparent)'
   const edges = `linear-gradient(90deg,#0000,#000 ${PAD * 2}px,#000 calc(100% - ${PAD * 2}px),#0000)`
   const ring = `radial-gradient(closest-side,#0000 ${size / 2 + 3}px,#000 ${size / 2 + 4}px,#0000)`
