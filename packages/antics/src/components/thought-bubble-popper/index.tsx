@@ -66,6 +66,8 @@ export function ThoughtBubblePopper({
   const [over, setOver] = useState(false)
   const s = useRef({ all: [] as (Bubble | undefined)[], held: -1, gx: 0, gy: 0, moved: 0, sx: 0, sy: 0, over: false, drops: [] as (number | string)[][], count: 0, wasDone: done, began: false }).current
   const els = useRef<(HTMLButtonElement | null)[]>([])
+  const box = useRef<HTMLDivElement>(null)
+  const focused = useRef(-1)
   const reach = (step: string) => (bubbleSize + min(26, step.length * 0.7)) / 2
   const tint = (i: number) => colors[i % colors.length] || COLORS[0]
 
@@ -77,6 +79,17 @@ export function ThoughtBubblePopper({
     }
     s.count = steps.length
   }, [steps.length])
+
+  // The focused bubble is gone: move on to the next one, or to the area (then the answer) if none is left.
+  useEffect(() => {
+    const i = focused.current
+    if (i < 0 || document.activeElement !== document.body) return
+    focused.current = -1
+    const all = els.current
+    // a bubble that has not been drawn yet is hidden and cannot take focus
+    const next = [...all.slice(i), ...all.slice(0, i).reverse()].find((el) => el?.style.visibility === 'visible')
+    ;(next ?? box.current)?.focus({ preventScroll: true })
+  }, [fate, done, steps.length])
 
   const burst = (i: number) => {
     const b = s.all[i]
@@ -277,98 +290,108 @@ export function ThoughtBubblePopper({
   })
   return (
     <AnticHost canvasRef={ref} bleed={AIR} className={className} style={{ ...(!done && { height, userSelect: 'none', WebkitUserSelect: 'none' }), ...style }}>
-      {done ? (
-        <>
-          {kept.length > 0 && (
-            <details style={{ marginBottom: 10 }}>
-              <summary style={{ ...chip(kept[0].i), display: 'inline-block', cursor: 'pointer' }}>
-                {kept.length} {kept.length > 1 ? 'thoughts' : 'thought'} kept
-              </summary>
-              <ul style={{ margin: '8px 0 0', paddingLeft: 20, fontSize: 13, lineHeight: 1.6 }}>
-                {kept.map(({ step, i }) => (
-                  <li key={i}>{step}</li>
-                ))}
-              </ul>
-            </details>
-          )}
-          {children}
-        </>
-      ) : (
-        <>
-          <div role="status" aria-label={label} style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)' }}>
-            {label}: {steps[steps.length - 1]}
-          </div>
-          <div
-            style={{
-              position: 'absolute',
-              left: 58,
-              right: 0,
-              bottom: 0,
-              height: TRAY,
-              boxSizing: 'border-box',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 7,
-              padding: '0 10px',
-              overflow: 'auto hidden',
-              borderRadius: 16,
-              fontSize: 12.5,
-              border: `2px dashed ${over ? tint(0) : 'rgba(140,155,190,.45)'}`,
-              background: over ? `color-mix(in srgb,${tint(0)} 18%,#0000)` : 'rgba(140,155,190,.07)',
-              transition: 'background .15s',
-            }}
-          >
-            {kept.map(({ step, i }) => (
-              <span key={i} style={chip(i)}>
-                {step}
-              </span>
-            ))}
-            {!kept.length && <span style={{ opacity: 0.65 }}>{keepLabel}</span>}
-          </div>
-          {steps.map(
-            (step, i) =>
-              !fate[i] && (
-                <button
-                  key={i}
-                  type="button"
-                  ref={(el) => {
-                    els.current[i] = el
-                  }}
-                  aria-label={`${step}. Enter pops it, K keeps it`}
-                  onPointerDown={(e) => down(e, i)}
-                  onPointerMove={track}
-                  onPointerUp={(e) => up(e, i)}
-                  onPointerCancel={(e) => up(e, i)}
-                  onKeyDown={(e: KeyboardEvent) => {
-                    const how = e.key === 'Enter' || e.key === ' ' ? 'popped' : e.key.toLowerCase() === 'k' ? 'kept' : null
-                    if (!how || !enabled) return
-                    e.preventDefault()
-                    settle(i, how)
-                  }}
-                  style={{
-                    position: 'absolute',
-                    left: 0,
-                    top: 0,
-                    visibility: 'hidden',
-                    padding: '0 13px',
-                    border: 0,
-                    borderRadius: '50%',
-                    boxSizing: 'border-box',
-                    font: '600 12.5px/1.25 system-ui,sans-serif',
-                    color: 'inherit',
-                    cursor: 'grab',
-                    touchAction: 'none',
-                    // soap film: clear in the middle, tinted towards the rim, with a window of light
-                    background: `radial-gradient(ellipse 26% 15% at 30% 17%,#fffd 40%,#fff0),radial-gradient(circle at 74% 84%,#fff7,#fff0 17%),radial-gradient(circle,#0000 48%,color-mix(in srgb,${tint(i)} 38%,#0000) 82%,${tint(i)} 100%)`,
-                    boxShadow: `inset 0 0 0 1.5px #fff9,inset -5px -8px 18px ${tint(i + 1)},inset 7px 5px 16px ${tint(i + 2)}`,
-                  }}
-                >
+      <div ref={box} tabIndex={-1} role={done ? undefined : 'group'} aria-label={done ? undefined : label} style={{ outline: 'none' }}>
+        {done ? (
+          <>
+            {kept.length > 0 && (
+              <details style={{ marginBottom: 10 }}>
+                <summary style={{ ...chip(kept[0].i), display: 'inline-block', cursor: 'pointer' }}>
+                  {kept.length} {kept.length > 1 ? 'thoughts' : 'thought'} kept
+                </summary>
+                <ul style={{ margin: '8px 0 0', paddingLeft: 20, fontSize: 13, lineHeight: 1.6 }}>
+                  {kept.map(({ step, i }) => (
+                    <li key={i}>{step}</li>
+                  ))}
+                </ul>
+              </details>
+            )}
+            {children}
+          </>
+        ) : (
+          <>
+            <div role="status" aria-label={label} style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)' }}>
+              {label}: {steps[steps.length - 1]}
+            </div>
+            <div
+              style={{
+                position: 'absolute',
+                left: 58,
+                right: 0,
+                bottom: 0,
+                height: TRAY,
+                boxSizing: 'border-box',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 7,
+                padding: '0 10px',
+                overflow: 'auto hidden',
+                borderRadius: 16,
+                fontSize: 12.5,
+                border: `2px dashed ${over ? tint(0) : 'rgba(140,155,190,.45)'}`,
+                background: over ? `color-mix(in srgb,${tint(0)} 18%,#0000)` : 'rgba(140,155,190,.07)',
+                transition: 'background .15s',
+              }}
+            >
+              {kept.map(({ step, i }) => (
+                <span key={i} style={chip(i)}>
                   {step}
-                </button>
-              ),
-          )}
-        </>
-      )}
+                </span>
+              ))}
+              {!kept.length && <span style={{ opacity: 0.65 }}>{keepLabel}</span>}
+            </div>
+            {steps.map(
+              (step, i) =>
+                !fate[i] && (
+                  <button
+                    key={i}
+                    type="button"
+                    ref={(el) => {
+                      els.current[i] = el
+                    }}
+                    aria-label={`${step}. Enter pops it, K keeps it`}
+                    onFocus={() => {
+                      focused.current = i
+                    }}
+                    onBlur={(e) => {
+                      // still the active element when only the window lost focus
+                      if (document.activeElement !== e.currentTarget) focused.current = -1
+                    }}
+                    onPointerDown={(e) => down(e, i)}
+                    onPointerMove={track}
+                    onPointerUp={(e) => up(e, i)}
+                    onPointerCancel={(e) => up(e, i)}
+                    onKeyDown={(e: KeyboardEvent) => {
+                      const how = e.key === 'Enter' || e.key === ' ' ? 'popped' : e.key.toLowerCase() === 'k' ? 'kept' : null
+                      if (!how || !enabled) return
+                      e.preventDefault()
+                      // a held key must not run through the bubbles as focus moves on
+                      if (!e.repeat) settle(i, how)
+                    }}
+                    style={{
+                      position: 'absolute',
+                      left: 0,
+                      top: 0,
+                      visibility: 'hidden',
+                      padding: '0 13px',
+                      border: 0,
+                      borderRadius: '50%',
+                      boxSizing: 'border-box',
+                      font: '600 12.5px/1.25 system-ui,sans-serif',
+                      color: 'inherit',
+                      cursor: 'grab',
+                      touchAction: 'none',
+                      // soap film: clear in the middle, tinted towards the rim, with a window of light
+                      background: `radial-gradient(ellipse 26% 15% at 30% 17%,#fffd 40%,#fff0),radial-gradient(circle at 74% 84%,#fff7,#fff0 17%),radial-gradient(circle,#0000 48%,color-mix(in srgb,${tint(i)} 38%,#0000) 82%,${tint(i)} 100%)`,
+                      boxShadow: `inset 0 0 0 1.5px #fff9,inset -5px -8px 18px ${tint(i + 1)},inset 7px 5px 16px ${tint(i + 2)}`,
+                    }}
+                  >
+                    {step}
+                  </button>
+                ),
+            )}
+          </>
+        )}
+      </div>
     </AnticHost>
   )
 }
