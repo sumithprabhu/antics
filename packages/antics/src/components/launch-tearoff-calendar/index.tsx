@@ -66,8 +66,10 @@ export function LaunchTearoffCalendar({
   ...schedule
 }: LaunchTearoffCalendarProps) {
   const enabled = useEnabled(schedule)
-  const total = clamp(Math.round(days), 1, 60)
+  const requested = Math.max(0, Math.round(days))
+  const total = clamp(requested, 0, 60)
   const [left, setLeft] = useState(total)
+  const [shownLeft, setShownLeft] = useState(requested)
   const s = useRef({
     top: null as Sheet | null,
     fly: [] as Sheet[],
@@ -223,7 +225,8 @@ export function LaunchTearoffCalendar({
         s.auto = 0
         s.bump = 1
         setLeft(live.day - 1)
-        onTear?.(live.day - 1)
+        setShownLeft((d) => Math.max(0, d - 1))
+        onTear?.(Math.max(0, shownLeft - 1))
         busy = true
       }
     }
@@ -299,11 +302,12 @@ export function LaunchTearoffCalendar({
 
   useEffect(() => {
     setLeft(total)
+    setShownLeft(requested)
     s.top = s.held = null
     s.fly = []
     s.auto = 0
     wake()
-  }, [total, resetKey, size])
+  }, [total, requested, resetKey, size])
 
   const box: CSSProperties = { position: 'absolute', left: '50%', top: TOP, width: size, height: size, marginLeft: -size / 2, boxSizing: 'border-box' }
   return (
@@ -312,7 +316,7 @@ export function LaunchTearoffCalendar({
         enabled && (
           <button
             type="button"
-            aria-label={`${heading} ${left} ${left === 1 ? unit[0] : unit[1]}. ${teasers[total - left] ?? ''} Tear off this page`}
+            aria-label={`${heading} ${shownLeft} ${shownLeft === 1 ? unit[0] : unit[1]}. ${teasers[total - left] ?? ''} Tear off this page`}
             onPointerDown={(e) => {
               if (e.button || !s.top) return
               e.currentTarget.setPointerCapture(e.pointerId)
