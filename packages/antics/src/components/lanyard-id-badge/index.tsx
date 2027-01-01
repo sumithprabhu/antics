@@ -67,6 +67,8 @@ export function LanyardIdBadge({
 }: LanyardIdBadgeProps) {
   const enabled = useEnabled(schedule)
   const card = useRef<HTMLDivElement | null>(null)
+  const onFlipRef = useRef(onFlip)
+  onFlipRef.current = onFlip
   const s = useRef({
     x: new Float64Array(M + 2),
     y: new Float64Array(M + 2),
@@ -264,7 +266,7 @@ export function LanyardIdBadge({
     if (!f) return
     f[0].inert = odd
     f[1].inert = !odd
-    onFlip?.(odd ? 'back' : 'front')
+    onFlipRef.current?.(odd ? 'back' : 'front')
   }
   const flip = () => {
     s.side += s.side % 2 ? -1 : 1

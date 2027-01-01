@@ -63,6 +63,8 @@ export function MonarchFlutterLanding({
 }: MonarchFlutterLandingProps) {
   const enabled = useEnabled(schedule)
   const host = useRef<HTMLDivElement | null>(null)
+  const onReleaseRef = useRef(onRelease)
+  onReleaseRef.current = onRelease
   const s = useRef({
     list: [] as Butterfly[],
     /** What they are sitting on. */
@@ -214,7 +216,7 @@ export function MonarchFlutterLanding({
         b.vy = sin(a) * 420 - 60
         b.shy = rand(0.9, 2.2)
       })
-      onRelease?.()
+      onReleaseRef.current?.()
       wake()
     }
     const still = (e: Event) => s.pressed && e.preventDefault()

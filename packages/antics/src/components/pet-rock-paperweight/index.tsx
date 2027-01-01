@@ -63,6 +63,8 @@ export function PetRockPaperweight({
   const reduced = useReducedMotion()
   const host = useRef<HTMLDivElement | null>(null)
   const page = useRef<HTMLDivElement | null>(null)
+  const onPlaceRef = useRef(onPlace)
+  onPlaceRef.current = onPlace
   const rock = useRef<HTMLDivElement | null>(null)
   const nest = useRef<HTMLDivElement | null>(null)
   const s = useRef({
@@ -228,7 +230,7 @@ export function PetRockPaperweight({
       s.on?.removeAttribute('data-weighted')
       next?.setAttribute('data-weighted', '')
       s.on = next
-      onPlace?.(next)
+      onPlaceRef.current?.(next)
     }
     if (rock.current) rock.current.style.cursor = 'grab'
     wake()

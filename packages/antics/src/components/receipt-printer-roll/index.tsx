@@ -61,6 +61,8 @@ export function ReceiptPrinterRoll({
   const reduced = useReducedMotion()
   const seen = useRef(trigger)
   const sheet = useRef<HTMLDivElement | null>(null)
+  const onTearRef = useRef(onTear)
+  onTearRef.current = onTear
   const body = useRef<HTMLDivElement | null>(null)
   const host = useRef<HTMLDivElement | null>(null)
   const drag = useRef<{ x: number; y: number; a: number } | null>(null)
@@ -114,7 +116,7 @@ export function ReceiptPrinterRoll({
   const tear = (dir: number) => {
     const el = body.current
     if (phase !== 2 || !el) return
-    onTear?.()
+    onTearRef.current?.()
     // The paper is about to go: keep keyboard focus here instead of losing it to the page.
     // Not on the button itself, or a held Enter would press it and pay again.
     if (el === document.activeElement) host.current?.focus({ preventScroll: true })

@@ -89,6 +89,8 @@ export function CookieBannerJar({
   const [choice, setChoice] = useState<'accept' | 'reject' | null>(null)
   const [gone, setGone] = useState(false)
   const card = useRef<HTMLDivElement | null>(null)
+  const onClosedRef = useRef(onClosed)
+  onClosedRef.current = onClosed
   const s = useRef({
     list: [] as Biscuit[],
     crumbs: [] as Crumb[],
@@ -408,7 +410,7 @@ export function CookieBannerJar({
     let leave: Animation | undefined
     const done = () => {
       setGone(true)
-      onClosed?.()
+      onClosedRef.current?.()
     }
     const id = window.setTimeout(() => {
       leave = card.current?.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(46px)', opacity: 0 }], { duration: 280, easing: 'ease-in', fill: 'forwards' })

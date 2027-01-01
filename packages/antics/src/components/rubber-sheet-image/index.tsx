@@ -49,6 +49,8 @@ export function RubberSheetImage({
 }: RubberSheetImageProps) {
   const enabled = useEnabled(schedule)
   const img = useRef<HTMLImageElement | null>(null)
+  const onSnapRef = useRef(onSnap)
+  onSnapRef.current = onSnap
   const s = useRef({ grabs: new Map<number, Grab>(), ny: 0, x: new Float32Array(0), y: new Float32Array(0), vx: new Float32Array(0), vy: new Float32Array(0) }).current
 
   const draw = ({ ctx, w, h, dt, reduced }: Frame) => {
@@ -79,7 +81,7 @@ export function RubberSheetImage({
       const pull = Math.hypot(dx, dy)
       if (pull > stretch) {
         s.grabs.delete(id)
-        onSnap?.(pull)
+        onSnapRef.current?.(pull)
         continue
       }
       // it gets stiffer the further it goes
@@ -222,7 +224,7 @@ export function RubberSheetImage({
       if (!g) return
       s.grabs.delete(e.pointerId)
       const pull = Math.hypot(g.x - g.gx, g.y - g.gy)
-      if (pull > 4) onSnap?.(pull)
+      if (pull > 4) onSnapRef.current?.(pull)
       else {
         // a tap flicks it
         for (let k = 0; k < s.x.length; k++) {
