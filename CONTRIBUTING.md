@@ -145,3 +145,6 @@ Cup Gather on the demo site. In Chrome DevTools, open Rendering and emulate
    The sleeping animation should resume on its own.
 3. Open the demo with `reduce` already set. It should start still and resume
    when you switch to `no-preference`.
+
+
+Run the full offline suite from the repository root with `npm test`.
